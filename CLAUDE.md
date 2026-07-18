@@ -3,9 +3,21 @@
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
 ## 저장소 현재 상태 (먼저 읽을 것)
-- **코드 없음.** 이 저장소는 아직 **빌드 핸드오프 스펙 문서만** 있다: 번호순 마크다운 [01-spec.md](01-spec.md)~[07-demo-eval-build.md](07-demo-eval-build.md), 인덱스 [README.md](README.md), 원본 챌린지 [challenge_1.pdf](challenge_1.pdf).
-- build/test/lint 도구, `package.json`, git 저장소 **모두 없음.** 소스 코드를 찾지 말 것 — 구현은 아직 시작 안 됨. 구현을 요청받으면 아래 **빌드 순서**대로 스캐폴딩할 것.
+- **스펙 문서 + 결정론 코어(TypeScript) 구현 착수 단계.**
+  - 스펙: 번호순 마크다운 [01-spec.md](01-spec.md)~[07-demo-eval-build.md](07-demo-eval-build.md), 인덱스 [README.md](README.md). (대회 원본 PDF는 배포 제한으로 저장소 제외 — `.gitignore`, 로컬에만 보관.)
+  - 코드: [src/core/](src/core/) — Pricing Anchor·red-flag·OTD 정규화 **순수 함수 + Vitest 유닛테스트**(문서 04/05 기반). LLM 없는 결정론 모듈이며 시스템의 "심장".
+- **아직 없는 것**: 협상 전략 엔진(`next_move`), seller/buyer 에이전트(ElevenLabs), MCP 툴, 오케스트레이터, Next.js 대시보드. 아래 **빌드 순서** 2번까지 완료 → **3번(협상 엔진)부터 진행**.
 - 모든 문서는 한국어. 도메인 식별자(`job_spec`, `otd_total`, persona 이름 등)는 영문 그대로 유지.
+
+## 명령어 / 개발 환경
+- **스택**: TypeScript + Vitest. (Next.js 대시보드는 빌드 순서 7번에서 이 코어 위에 추가.)
+- 자주 쓰는 명령:
+  - `npm test` — 유닛테스트 (`vitest run`)
+  - `npm run test:watch` — 워치 모드
+  - `npm run typecheck` — `tsc --noEmit`
+  - 단일 파일/패턴: `npx vitest run src/core/__tests__/anchor.test.ts` · `npx vitest run -t "excessive_fees"`
+- **⚠️ Node 주의**: 이 머신의 homebrew `node`(v22)는 icu4c 업그레이드로 깨져 있음(`libicui18n.74.dylib` 로드 실패). **작동하는 node는 `/usr/local/bin/node`(v20)**. 명령 앞에 `export PATH=/usr/local/bin:$PATH`를 붙일 것. 영구 해결은 `brew reinstall node`.
+- 코어 규칙: pricing/red-flag/협상 로직은 **순수 함수·테스트 우선, LLM 금지**. 필드명은 wire JSON과 1:1로 snake_case 유지(MCP/저장소 interop).
 
 ## 프로젝트: The Negotiator
 HackNation 6th Global AI Hackathon **Challenge 1** (후원: ElevenLabs)용 **중고차 딜러 협상 음성 에이전트**.
@@ -29,20 +41,20 @@ AI 음성 에이전트가 여러 딜러에게 전화해 같은 차 스펙의 **o
 | 7 | [07-demo-eval-build.md](07-demo-eval-build.md) | 데모 대본·골든콜 eval·빌드 플랜 |
 
 ## 빌드 순서 (의존성順 — 이 순서로 구현할 것)
-1. **스키마/타입 정의** ([04](04-data-model.md)) — 모든 것의 기반.
-2. **Pricing Anchor + red-flag** ([05](05-pricing-redflags.md)) — 순수 함수, **유닛테스트 먼저**. 벤치마크는 대표 차종 5~10개 고정 JSON 테이블.
-3. **협상 전략 엔진** ([06](06-negotiation-agents.md)) — `next_move` + concede 순서, 룰 기반, 테스트.
+1. ✅ **스키마/타입 정의** ([04](04-data-model.md)) — [src/core/types.ts](src/core/types.ts).
+2. ✅ **Pricing Anchor + red-flag** ([05](05-pricing-redflags.md)) — [src/core/](src/core/) (anchor·redflags·otd·quote), 벤치마크 5차종 고정 JSON, 유닛테스트 35개.
+3. **협상 전략 엔진** ([06](06-negotiation-agents.md)) — `next_move` + concede 순서, 룰 기반, 테스트. **← 다음 단계**
 4. **Seller 카운터 에이전트 4종** — 프롬프트 + `seller_config` 로직 (예약가 밑으론 절대 안 파는 가드).
 5. **Buyer 에이전트 + MCP 툴** — `log_quote`, `lookup_market_price`, `get_competing_best`, `flag_redflag`.
 6. **오케스트레이터** — 병렬 세션 생성/실행, buyer↔seller 턴 릴레이, 녹취/전사 수집.
 7. **대시보드** — `job_spec` / anchor / 라이브 전사 / OTD 비교표 / 추천.
 8. **end-to-end 리허설** ([07](07-demo-eval-build.md) 데모 대본) + 골든콜 eval.
 
-## 기술 스택 (계획, [03](03-architecture.md))
+## 기술 스택 (결정: **TypeScript**, [03](03-architecture.md))
 - **음성/에이전트**: ElevenLabs Agents Platform (필수). 에이전트 툴은 **MCP**로 노출.
-- **오케스트레이션**: Python(FastAPI) 또는 Node, 병렬 세션은 async.
-- **Pricing/Rules**: 순수 파이썬 모듈 (테스트 가능하게 분리, **LLM 금지**).
-- **저장**: 인메모리 또는 SQLite. **Vision/OCR**: 매물 스크린샷 → `job_spec`. **대시보드**: React/Next 또는 Streamlit.
+- **언어/런타임**: TypeScript(Node). 오케스트레이션 병렬 세션은 async.
+- **Pricing/Rules**: TypeScript 순수 함수 모듈([src/core/](src/core/), Vitest) — **LLM 금지**. ✅ 착수 완료.
+- **저장**: 인메모리 또는 SQLite. **Vision/OCR**: 매물 스크린샷 → `job_spec`. **대시보드**: Next.js.
 - 실제 전화(Twilio/SIP + batch calling)는 **선택/스트레치** — 데모는 카운터 에이전트로 완결.
 
 ## 아키텍처 핵심 원칙 (여러 문서에 흩어짐 — 구현 시 반드시 지킬 것)
