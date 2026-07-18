@@ -11,7 +11,7 @@ import {
   PLACES_FIELD_MASK,
 } from "../places";
 import type { PlacesSearchResponse } from "../types";
-import fixtureJson from "./fixtures/places-sandiego.json";
+import fixtureJson from "../data/sample-sandiego.json";
 
 const fixture = fixtureJson as PlacesSearchResponse;
 const places = fixture.places ?? [];

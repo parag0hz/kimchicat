@@ -15,5 +15,11 @@ __pycache__/
 venv/
 .env
 
-# Node (구현 시작 시 대비)
+# Node
 node_modules/
+
+# Next.js
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo

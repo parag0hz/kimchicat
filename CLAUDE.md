@@ -6,13 +6,16 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - **스펙 문서 + 결정론 코어(TypeScript) 구현 착수 단계.**
   - 스펙: 번호순 마크다운 [01-spec.md](01-spec.md)~[07-demo-eval-build.md](07-demo-eval-build.md), 인덱스 [README.md](README.md). (대회 원본 PDF는 배포 제한으로 저장소 제외 — `.gitignore`, 로컬에만 보관.)
   - 코드: [src/core/](src/core/) — Pricing Anchor·red-flag·OTD 정규화 **순수 함수 + Vitest 유닛테스트**(문서 04/05 기반). LLM 없는 결정론 모듈이며 시스템의 "심장".
-  - 코드: [src/calllist/](src/calllist/) — 콜 리스트(제품 플로우 3단계). **Google Places API (New) v1**으로 지역 딜러 목록화(전화·위치·평점). I/O(fetch)와 순수 매핑/필터 분리, `fetch` 주입으로 테스트. 데모: `npm run dealers`.
-- **아직 없는 것**: 협상 전략 엔진(`next_move`), seller/buyer 에이전트(ElevenLabs), MCP 툴, 오케스트레이터, Next.js 대시보드. 아래 **빌드 순서** 2번까지 완료 → **3번(협상 엔진)부터 진행**.
+  - 코드: [src/calllist/](src/calllist/) — 콜 리스트(제품 플로우 3단계). **Google Places API (New) v1**으로 지역 딜러 목록화(전화·위치·평점). I/O(fetch)와 순수 매핑/필터 분리, `fetch` 주입으로 테스트. 데모: `npm run dealers`. **실시간 조회 검증됨**(San Diego).
+  - 코드: [src/app/](src/app/) — **Next.js 대시보드**(App Router, 최소). `/dealers`가 `src/calllist`로 딜러 목록 렌더 — `GOOGLE_MAPS_API_KEY` 있으면 실시간, 없으면 `src/calllist/sample.ts` 폴백. `npm run dev` → localhost:3000.
+- **아직 없는 것**: 협상 전략 엔진(`next_move`), seller/buyer 에이전트(ElevenLabs), MCP 툴, 오케스트레이터. (대시보드는 딜러 목록 페이지만 있는 최소 상태 → 인테이크/컨펌/OTD 비교/리포트 화면 추가 필요.)
 - 모든 문서는 한국어. 도메인 식별자(`job_spec`, `otd_total`, persona 이름 등)는 영문 그대로 유지.
 
 ## 명령어 / 개발 환경
-- **스택**: TypeScript + Vitest. (Next.js 대시보드는 빌드 순서 7번에서 이 코어 위에 추가.)
+- **스택**: TypeScript + Next.js(App Router, `src/app`) + Vitest. 경로 별칭 `@/*` → `src/*`.
 - 자주 쓰는 명령:
+  - `npm run dev` — 대시보드 dev 서버 (localhost:3000). Next가 `.env` 자동 로드(서버 사이드에서만 키 사용).
+  - `npm run build` / `npm start` — 프로덕션 빌드/기동
   - `npm test` — 유닛테스트 (`vitest run`)
   - `npm run test:watch` — 워치 모드
   - `npm run typecheck` — `tsc --noEmit`

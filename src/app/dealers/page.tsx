@@ -1,0 +1,81 @@
+import Link from "next/link";
+import {
+  searchDealers,
+  sampleDealers,
+  SAN_DIEGO,
+  type DealerListing,
+} from "@/calllist";
+
+// 매 요청마다 조회 (캐시하지 않음)
+export const dynamic = "force-dynamic";
+
+interface LoadResult {
+  dealers: DealerListing[];
+  live: boolean;
+  error?: string;
+}
+
+async function loadDealers(): Promise<LoadResult> {
+  const apiKey = process.env.GOOGLE_MAPS_API_KEY;
+  if (!apiKey) {
+    return { dealers: sampleDealers(), live: false };
+  }
+  try {
+    const dealers = await searchDealers(
+      { query: "used car dealers", city: "San Diego, CA", locationBias: SAN_DIEGO, maxResults: 20 },
+      { apiKey }
+    );
+    return { dealers, live: true };
+  } catch (e) {
+    // 키가 잘못됐거나 API 오류 → 샘플로 폴백 (화면은 항상 뜨게)
+    return {
+      dealers: sampleDealers(),
+      live: false,
+      error: e instanceof Error ? e.message : String(e),
+    };
+  }
+}
+
+export default async function DealersPage() {
+  const { dealers, live, error } = await loadDealers();
+
+  return (
+    <main className="container">
+      <Link href="/" className="back">
+        ← 홈
+      </Link>
+      <h1>📞 San Diego 중고차 딜러</h1>
+      <p className="sub">전화 가능한 딜러 {dealers.length}곳 (영업중·전화번호 有)</p>
+
+      <p className={live ? "badge live" : "badge sample"}>
+        {live ? "실시간 · Google Places" : "샘플 데이터 · GOOGLE_MAPS_API_KEY 없음"}
+      </p>
+      {error && <p className="error">실시간 조회 실패 → 샘플로 대체: {error}</p>}
+
+      <table>
+        <thead>
+          <tr>
+            <th>이름</th>
+            <th>전화</th>
+            <th>발신(E.164)</th>
+            <th>평점</th>
+            <th>리뷰</th>
+            <th>주소</th>
+          </tr>
+        </thead>
+        <tbody>
+          {dealers.map((d) => (
+            <tr key={d.place_id}>
+              <td>{d.display_name}</td>
+              <td>{d.phone ?? "-"}</td>
+              <td>{d.phone_e164 ?? "-"}</td>
+              <td className="num">{d.rating ?? "-"}</td>
+              <td className="num">{d.rating_count ?? "-"}</td>
+              <td>{d.address}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </main>
+  );
+}
