@@ -1,0 +1,19 @@
+# macOS
+.DS_Store
+
+# 대회 원본 자료 (배포 제한 — 저장소에 올리지 않음, 로컬 참고용으로만 보관)
+challenge_1.pdf
+
+# Editor / IDE
+.vscode/
+.idea/
+
+# Python (구현 시작 시 대비)
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+
+# Node (구현 시작 시 대비)
+node_modules/
