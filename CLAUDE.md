@@ -5,10 +5,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## 저장소 현재 상태 (먼저 읽을 것)
 - **스펙 문서 + 결정론 코어(TypeScript) 구현 착수 단계.**
   - 스펙: 번호순 마크다운 [01-spec.md](01-spec.md)~[07-demo-eval-build.md](07-demo-eval-build.md), 인덱스 [README.md](README.md). (대회 원본 PDF는 배포 제한으로 저장소 제외 — `.gitignore`, 로컬에만 보관.)
-  - 코드: [src/core/](src/core/) — Pricing Anchor·red-flag·OTD 정규화 **순수 함수 + Vitest 유닛테스트**(문서 04/05 기반). LLM 없는 결정론 모듈이며 시스템의 "심장".
+  - 코드: [src/core/](src/core/) — Pricing Anchor·red-flag·OTD 정규화·**협상 엔진(`nextMove`)** 순수 함수 + Vitest 유닛테스트(문서 04/05/06 기반). LLM 없는 결정론 모듈이며 시스템의 "심장".
   - 코드: [src/calllist/](src/calllist/) — 콜 리스트(제품 플로우 3단계). **Google Places API (New) v1**으로 지역 딜러 목록화(전화·위치·평점). I/O(fetch)와 순수 매핑/필터 분리, `fetch` 주입으로 테스트. 데모: `npm run dealers`. **실시간 조회 검증됨**(San Diego).
   - 코드: [src/app/](src/app/) — **Next.js 대시보드**(App Router, 최소). `/dealers`가 `src/calllist`로 딜러 목록 렌더 — `GOOGLE_MAPS_API_KEY` 있으면 실시간, 없으면 `src/calllist/sample.ts` 폴백. `npm run dev` → localhost:3000.
-- **아직 없는 것**: 협상 전략 엔진(`next_move`), seller/buyer 에이전트(ElevenLabs), MCP 툴, 오케스트레이터. (대시보드는 딜러 목록 페이지만 있는 최소 상태 → 인테이크/컨펌/OTD 비교/리포트 화면 추가 필요.)
+- **아직 없는 것**: 인테이크(Estimator)/컨펌, seller/buyer 에이전트(ElevenLabs), MCP 툴, 오케스트레이터(Caller), 세션 상태 저장, 리포트. (대시보드는 딜러 목록 페이지만 있는 최소 상태.)
 - 모든 문서는 한국어. 도메인 식별자(`job_spec`, `otd_total`, persona 이름 등)는 영문 그대로 유지.
 
 ## 명령어 / 개발 환경
@@ -48,7 +48,7 @@ AI 음성 에이전트가 여러 딜러에게 전화해 같은 차 스펙의 **o
 ## 빌드 순서 (의존성順 — 이 순서로 구현할 것)
 1. ✅ **스키마/타입 정의** ([04](04-data-model.md)) — [src/core/types.ts](src/core/types.ts).
 2. ✅ **Pricing Anchor + red-flag** ([05](05-pricing-redflags.md)) — [src/core/](src/core/) (anchor·redflags·otd·quote), 벤치마크 5차종 고정 JSON, 유닛테스트 35개.
-3. **협상 전략 엔진** ([06](06-negotiation-agents.md)) — `next_move` + concede 순서, 룰 기반, 테스트. **← 다음 단계**
+3. ✅ **협상 전략 엔진** ([06](06-negotiation-agents.md)) — [src/core/negotiation.ts](src/core/negotiation.ts) `nextMove`(anchor/leverage/attack_fee/cash_close/accept/walk/counter) + concede 순서, 유닛테스트 13개. **← seller/buyer 에이전트가 이 move를 대화로 표현**
 4. **Seller 카운터 에이전트 4종** — 프롬프트 + `seller_config` 로직 (예약가 밑으론 절대 안 파는 가드).
 5. **Buyer 에이전트 + MCP 툴** — `log_quote`, `lookup_market_price`, `get_competing_best`, `flag_redflag`.
 6. **오케스트레이터** — 병렬 세션 생성/실행, buyer↔seller 턴 릴레이, 녹취/전사 수집.
