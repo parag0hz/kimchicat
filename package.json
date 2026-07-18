@@ -1,0 +1,17 @@
+{
+  "name": "the-negotiator",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "중고차 딜러 협상 음성 에이전트 — 결정론 코어 (pricing anchor + red-flag + 협상 엔진)",
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^20.12.0",
+    "typescript": "^5.4.5",
+    "vitest": "^1.6.0"
+  }
+}

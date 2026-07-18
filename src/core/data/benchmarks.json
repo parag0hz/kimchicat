@@ -1,0 +1,52 @@
+[
+  {
+    "make": "Honda",
+    "model": "Civic",
+    "year": 2019,
+    "trim": "EX",
+    "ref_mileage": 50000,
+    "band": { "low": 15800, "fair": 17400, "high": 18900 },
+    "mileage_rate_per_10k": 400,
+    "source": "KBB used retail / Edmunds TMV (대표값, 데모용 고정)"
+  },
+  {
+    "make": "Toyota",
+    "model": "Corolla",
+    "year": 2020,
+    "trim": "LE",
+    "ref_mileage": 45000,
+    "band": { "low": 16500, "fair": 18200, "high": 19800 },
+    "mileage_rate_per_10k": 380,
+    "source": "KBB used retail / Edmunds TMV (대표값, 데모용 고정)"
+  },
+  {
+    "make": "Mazda",
+    "model": "Mazda3",
+    "year": 2018,
+    "trim": "Touring",
+    "ref_mileage": 55000,
+    "band": { "low": 14200, "fair": 15900, "high": 17400 },
+    "mileage_rate_per_10k": 360,
+    "source": "KBB used retail / Edmunds TMV (대표값, 데모용 고정)"
+  },
+  {
+    "make": "Honda",
+    "model": "Accord",
+    "year": 2019,
+    "trim": "Sport",
+    "ref_mileage": 50000,
+    "band": { "low": 19500, "fair": 21400, "high": 23200 },
+    "mileage_rate_per_10k": 450,
+    "source": "KBB used retail / Edmunds TMV (대표값, 데모용 고정)"
+  },
+  {
+    "make": "Toyota",
+    "model": "Camry",
+    "year": 2020,
+    "trim": "SE",
+    "ref_mileage": 48000,
+    "band": { "low": 20800, "fair": 22600, "high": 24500 },
+    "mileage_rate_per_10k": 430,
+    "source": "KBB used retail / Edmunds TMV (대표값, 데모용 고정)"
+  }
+]
