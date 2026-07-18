@@ -1,0 +1,96 @@
+{
+  "places": [
+    {
+      "id": "ChIJsd001KearnyMesa",
+      "displayName": { "text": "Kearny Mesa Used Cars", "languageCode": "en" },
+      "formattedAddress": "7654 Clairemont Mesa Blvd, San Diego, CA 92111, USA",
+      "nationalPhoneNumber": "(858) 555-0142",
+      "internationalPhoneNumber": "+1 858-555-0142",
+      "location": { "latitude": 32.8231, "longitude": -117.1543 },
+      "rating": 4.3,
+      "userRatingCount": 512,
+      "businessStatus": "OPERATIONAL",
+      "websiteUri": "https://example.com/kearny-mesa-used-cars",
+      "googleMapsUri": "https://maps.google.com/?cid=1001",
+      "types": ["car_dealer", "point_of_interest", "establishment"]
+    },
+    {
+      "id": "ChIJsd002Miramar",
+      "displayName": { "text": "Miramar Auto Outlet", "languageCode": "en" },
+      "formattedAddress": "8123 Miramar Rd, San Diego, CA 92126, USA",
+      "nationalPhoneNumber": "(858) 555-0177",
+      "internationalPhoneNumber": "+1 858-555-0177",
+      "location": { "latitude": 32.8657, "longitude": -117.1412 },
+      "rating": 4.1,
+      "userRatingCount": 890,
+      "businessStatus": "OPERATIONAL",
+      "websiteUri": "https://example.com/miramar-auto-outlet",
+      "googleMapsUri": "https://maps.google.com/?cid=1002",
+      "types": ["used_car_dealer", "car_dealer", "establishment"]
+    },
+    {
+      "id": "ChIJsd003ChulaVista",
+      "displayName": { "text": "Chula Vista Motors", "languageCode": "en" },
+      "formattedAddress": "1450 Broadway, Chula Vista, CA 91911, USA",
+      "nationalPhoneNumber": "(619) 555-0198",
+      "internationalPhoneNumber": "+1 619-555-0198",
+      "location": { "latitude": 32.6215, "longitude": -117.0842 },
+      "rating": 3.9,
+      "userRatingCount": 210,
+      "businessStatus": "OPERATIONAL",
+      "googleMapsUri": "https://maps.google.com/?cid=1003",
+      "types": ["car_dealer", "establishment"]
+    },
+    {
+      "id": "ChIJsd004NationalCity",
+      "displayName": { "text": "National City Auto Sales", "languageCode": "en" },
+      "formattedAddress": "2200 National City Blvd, National City, CA 91950, USA",
+      "nationalPhoneNumber": "(619) 555-0110",
+      "internationalPhoneNumber": "+1 619-555-0110",
+      "location": { "latitude": 32.6647, "longitude": -117.0997 },
+      "rating": 4.5,
+      "userRatingCount": 1203,
+      "businessStatus": "OPERATIONAL",
+      "websiteUri": "https://example.com/national-city-auto",
+      "googleMapsUri": "https://maps.google.com/?cid=1004",
+      "types": ["used_car_dealer", "car_dealer", "establishment"]
+    },
+    {
+      "id": "ChIJsd005ElCajon",
+      "displayName": { "text": "El Cajon Car Center", "languageCode": "en" },
+      "formattedAddress": "555 El Cajon Blvd, El Cajon, CA 92020, USA",
+      "location": { "latitude": 32.7948, "longitude": -116.9625 },
+      "rating": 4.0,
+      "userRatingCount": 150,
+      "businessStatus": "OPERATIONAL",
+      "googleMapsUri": "https://maps.google.com/?cid=1005",
+      "types": ["car_dealer", "establishment"]
+    },
+    {
+      "id": "ChIJsd006OldTown",
+      "displayName": { "text": "Old Town Classics (Closed)", "languageCode": "en" },
+      "formattedAddress": "2000 San Diego Ave, San Diego, CA 92110, USA",
+      "nationalPhoneNumber": "(619) 555-0100",
+      "internationalPhoneNumber": "+1 619-555-0100",
+      "location": { "latitude": 32.7514, "longitude": -117.1966 },
+      "rating": 4.4,
+      "userRatingCount": 80,
+      "businessStatus": "CLOSED_PERMANENTLY",
+      "googleMapsUri": "https://maps.google.com/?cid=1006",
+      "types": ["car_dealer", "establishment"]
+    },
+    {
+      "id": "ChIJsd001KearnyMesa",
+      "displayName": { "text": "Kearny Mesa Used Cars", "languageCode": "en" },
+      "formattedAddress": "7654 Clairemont Mesa Blvd, San Diego, CA 92111, USA",
+      "nationalPhoneNumber": "(858) 555-0142",
+      "internationalPhoneNumber": "+1 858-555-0142",
+      "location": { "latitude": 32.8231, "longitude": -117.1543 },
+      "rating": 4.3,
+      "userRatingCount": 512,
+      "businessStatus": "OPERATIONAL",
+      "googleMapsUri": "https://maps.google.com/?cid=1001",
+      "types": ["car_dealer", "point_of_interest", "establishment"]
+    }
+  ]
+}

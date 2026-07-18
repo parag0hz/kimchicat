@@ -6,6 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - **스펙 문서 + 결정론 코어(TypeScript) 구현 착수 단계.**
   - 스펙: 번호순 마크다운 [01-spec.md](01-spec.md)~[07-demo-eval-build.md](07-demo-eval-build.md), 인덱스 [README.md](README.md). (대회 원본 PDF는 배포 제한으로 저장소 제외 — `.gitignore`, 로컬에만 보관.)
   - 코드: [src/core/](src/core/) — Pricing Anchor·red-flag·OTD 정규화 **순수 함수 + Vitest 유닛테스트**(문서 04/05 기반). LLM 없는 결정론 모듈이며 시스템의 "심장".
+  - 코드: [src/calllist/](src/calllist/) — 콜 리스트(제품 플로우 3단계). **Google Places API (New) v1**으로 지역 딜러 목록화(전화·위치·평점). I/O(fetch)와 순수 매핑/필터 분리, `fetch` 주입으로 테스트. 데모: `npm run dealers`.
 - **아직 없는 것**: 협상 전략 엔진(`next_move`), seller/buyer 에이전트(ElevenLabs), MCP 툴, 오케스트레이터, Next.js 대시보드. 아래 **빌드 순서** 2번까지 완료 → **3번(협상 엔진)부터 진행**.
 - 모든 문서는 한국어. 도메인 식별자(`job_spec`, `otd_total`, persona 이름 등)는 영문 그대로 유지.
 
@@ -16,6 +17,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
   - `npm run test:watch` — 워치 모드
   - `npm run typecheck` — `tsc --noEmit`
   - 단일 파일/패턴: `npx vitest run src/core/__tests__/anchor.test.ts` · `npx vitest run -t "excessive_fees"`
+  - `npm run dealers` — 콜 리스트 데모 (San Diego 딜러 조회, `.env`의 `GOOGLE_MAPS_API_KEY` 필요)
 - **⚠️ Node 주의**: 이 머신의 homebrew `node`(v22)는 icu4c 업그레이드로 깨져 있음(`libicui18n.74.dylib` 로드 실패). **작동하는 node는 `/usr/local/bin/node`(v20)**. 명령 앞에 `export PATH=/usr/local/bin:$PATH`를 붙일 것. 영구 해결은 `brew reinstall node`.
 - 코어 규칙: pricing/red-flag/협상 로직은 **순수 함수·테스트 우선, LLM 금지**. 필드명은 wire JSON과 1:1로 snake_case 유지(MCP/저장소 interop).
 
