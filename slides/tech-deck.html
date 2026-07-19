@@ -1,0 +1,599 @@
+<title>The Negotiator — Tech</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+  :root {
+    --ground: #0b0c0e;
+    --surface: #141619;
+    --surface-2: #1b1e23;
+    --line: rgba(255, 255, 255, 0.09);
+    --line-2: rgba(255, 255, 255, 0.16);
+    --ink: #eef1f5;
+    --ink-2: #aab2bd;
+    --muted: #6b747f;
+    --accent: #4d94ff;
+    --accent-soft: rgba(77, 148, 255, 0.14);
+    --green: #45c58c;
+    --amber: #e2a53f;
+    --mono: ui-monospace, "SF Mono", "JetBrains Mono", "Cascadia Code", Menlo, monospace;
+    --sans: "SF Pro Display", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--ground);
+    color: var(--ink);
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /* radial atmosphere */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(1100px 700px at 78% -8%, rgba(77, 148, 255, 0.10), transparent 60%),
+      radial-gradient(900px 600px at 8% 108%, rgba(69, 197, 140, 0.06), transparent 55%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .deck {
+    position: relative;
+    z-index: 1;
+    scroll-snap-type: y mandatory;
+    height: 100vh;
+    overflow-y: auto;
+    scroll-behavior: smooth;
+  }
+
+  .slide {
+    scroll-snap-align: start;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: clamp(28px, 6vw, 96px);
+    position: relative;
+  }
+  .slide > .inner { width: 100%; max-width: 1080px; margin: 0 auto; }
+
+  .eyebrow {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin: 0 0 18px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .eyebrow::before {
+    content: "";
+    width: 26px;
+    height: 1px;
+    background: var(--accent);
+    opacity: 0.8;
+  }
+
+  h1 {
+    font-size: clamp(2.6rem, 7.5vw, 5.6rem);
+    line-height: 0.98;
+    letter-spacing: -0.035em;
+    font-weight: 800;
+    margin: 0;
+    text-wrap: balance;
+  }
+  h2 {
+    font-size: clamp(1.9rem, 4.6vw, 3.1rem);
+    line-height: 1.04;
+    letter-spacing: -0.03em;
+    font-weight: 780;
+    margin: 0 0 8px;
+    text-wrap: balance;
+  }
+  .lead {
+    font-size: clamp(1.02rem, 1.9vw, 1.35rem);
+    line-height: 1.5;
+    color: var(--ink-2);
+    max-width: 60ch;
+    margin: 22px 0 0;
+  }
+  .thesis {
+    margin-top: 40px;
+    display: inline-flex;
+    align-items: center;
+    gap: 14px;
+    padding: 13px 20px;
+    border: 1px solid var(--line-2);
+    border-radius: 999px;
+    background: var(--surface);
+    font-family: var(--mono);
+    font-size: clamp(0.82rem, 1.5vw, 1rem);
+    color: var(--ink);
+  }
+  .thesis b { color: var(--accent); font-weight: 600; }
+  .thesis .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 4px rgba(69,197,140,0.16); }
+
+  /* ---- workflow (slide 2) ---- */
+  .flow {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-top: 40px;
+  }
+  .step {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 22px 20px 24px;
+    position: relative;
+    overflow: hidden;
+  }
+  .step .n {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+  }
+  .step .ico { font-size: 1.6rem; margin: 10px 0 12px; display: block; }
+  .step h3 { font-size: 1.12rem; margin: 0 0 7px; letter-spacing: -0.01em; }
+  .step p { font-size: 0.9rem; line-height: 1.45; color: var(--ink-2); margin: 0; }
+  .step::after {
+    content: "→";
+    position: absolute;
+    right: -11px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--line-2);
+    font-size: 1.1rem;
+    z-index: 2;
+  }
+  .step:last-child::after { display: none; }
+
+  /* ---- pipeline (slide 3) ---- */
+  .pipe {
+    margin-top: 34px;
+    display: flex;
+    flex-direction: column;
+    gap: 26px;
+  }
+  .pipe-row {
+    display: flex;
+    align-items: stretch;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .node {
+    flex: 1 1 0;
+    min-width: 150px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 16px 15px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    position: relative;
+  }
+  .node .tag {
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  .node .title { font-size: 1.02rem; font-weight: 680; letter-spacing: -0.01em; }
+  .node .meta { font-family: var(--mono); font-size: 0.76rem; color: var(--ink-2); line-height: 1.5; }
+  .node.emph { border-color: rgba(77,148,255,0.4); background: linear-gradient(180deg, var(--accent-soft), var(--surface) 70%); }
+  .conn {
+    align-self: center;
+    color: var(--line-2);
+    font-size: 1.3rem;
+    flex: 0 0 auto;
+  }
+
+  .core {
+    margin-top: 4px;
+    border: 1px dashed rgba(77,148,255,0.45);
+    border-radius: 14px;
+    padding: 16px 18px;
+    background: rgba(77,148,255,0.05);
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    flex-wrap: wrap;
+  }
+  .core .label {
+    font-family: var(--mono);
+    font-size: 0.74rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+  .core .up { color: var(--accent); font-size: 1.1rem; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    padding: 6px 11px;
+    border: 1px solid var(--line-2);
+    border-radius: 999px;
+    color: var(--ink);
+    background: var(--surface);
+  }
+  .core .note { font-size: 0.82rem; color: var(--muted); margin-left: auto; }
+
+  /* ---- architecture (slide 4) ---- */
+  .layers { margin-top: 34px; display: flex; flex-direction: column; gap: 14px; }
+  .layer {
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 20px 22px;
+    background: var(--surface);
+    display: flex;
+    gap: 22px;
+    align-items: flex-start;
+  }
+  .layer .side {
+    flex: 0 0 190px;
+    font-family: var(--mono);
+    font-size: 0.74rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+  .layer .side.expr { color: var(--green); }
+  .layer .side.judg { color: var(--accent); }
+  .layer .side .big { display: block; font-family: var(--sans); font-size: 1.18rem; letter-spacing: -0.01em; text-transform: none; margin-top: 5px; color: var(--ink); }
+  .layer .body { flex: 1; }
+  .layer .body p { margin: 0; color: var(--ink-2); font-size: 0.95rem; line-height: 1.55; }
+  .layer .body .chips { margin-top: 12px; }
+  .bridge {
+    text-align: center;
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    color: var(--muted);
+    letter-spacing: 0.06em;
+  }
+  .bridge b { color: var(--ink); font-weight: 500; }
+
+  .guard {
+    margin-top: 22px;
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .guard .g {
+    flex: 1 1 220px;
+    border: 1px solid var(--line);
+    border-left: 2px solid var(--green);
+    border-radius: 10px;
+    padding: 13px 15px;
+    background: var(--surface);
+  }
+  .guard .g .k { font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--green); }
+  .guard .g p { margin: 6px 0 0; font-size: 0.86rem; color: var(--ink-2); line-height: 1.45; }
+
+  /* ---- stack (slide 5) ---- */
+  .stack { margin-top: 34px; display: flex; flex-wrap: wrap; gap: 10px; }
+  .tech {
+    font-family: var(--mono);
+    font-size: 0.92rem;
+    padding: 11px 16px;
+    border: 1px solid var(--line-2);
+    border-radius: 12px;
+    background: var(--surface);
+  }
+  .tech b { color: var(--accent); font-weight: 500; }
+  .metrics { margin-top: 30px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .metric { border-top: 1px solid var(--line-2); padding-top: 14px; }
+  .metric .v { font-size: clamp(1.7rem, 4vw, 2.6rem); font-weight: 800; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+  .metric .v.blue { color: var(--accent); }
+  .metric .v.green { color: var(--green); }
+  .metric .l { font-family: var(--mono); font-size: 0.74rem; color: var(--muted); letter-spacing: 0.06em; margin-top: 4px; }
+
+  /* ---- chrome: progress + counter + hint ---- */
+  .rail {
+    position: fixed;
+    right: clamp(16px, 3vw, 34px);
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    z-index: 10;
+  }
+  .rail button {
+    width: 9px; height: 9px; padding: 0;
+    border-radius: 50%;
+    border: 1px solid var(--line-2);
+    background: transparent;
+    cursor: pointer;
+    transition: all 0.25s;
+  }
+  .rail button[aria-current="true"] { background: var(--accent); border-color: var(--accent); transform: scale(1.25); }
+  .rail button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+  .counter {
+    position: fixed;
+    left: clamp(16px, 4vw, 44px);
+    bottom: clamp(16px, 4vw, 40px);
+    font-family: var(--mono);
+    font-size: 0.8rem;
+    color: var(--muted);
+    z-index: 10;
+    letter-spacing: 0.08em;
+  }
+  .counter b { color: var(--ink); font-weight: 500; }
+  .hint {
+    position: fixed;
+    right: clamp(16px, 4vw, 44px);
+    bottom: clamp(16px, 4vw, 40px);
+    font-family: var(--mono);
+    font-size: 0.74rem;
+    color: var(--muted);
+    z-index: 10;
+    opacity: 0.7;
+  }
+
+  .brandline { display: flex; align-items: center; gap: 12px; margin-bottom: 26px; }
+  .brandline .mark {
+    width: 34px; height: 34px; border-radius: 9px;
+    background: linear-gradient(150deg, var(--accent), #2f6fd0);
+    display: grid; place-items: center; font-size: 1.05rem;
+  }
+  .brandline .name { font-family: var(--mono); font-size: 0.86rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-2); }
+
+  @media (max-width: 720px) {
+    .flow { grid-template-columns: repeat(2, 1fr); }
+    .step:nth-child(2)::after { display: none; }
+    .metrics { grid-template-columns: repeat(2, 1fr); }
+    .layer { flex-direction: column; gap: 10px; }
+    .layer .side { flex-basis: auto; }
+    .pipe-row { flex-direction: column; }
+    .conn { transform: rotate(90deg); }
+    .rail { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .deck { scroll-behavior: auto; }
+    * { transition: none !important; }
+  }
+
+  /* PDF/print export — 슬라이드 하나당 16:9 한 페이지 */
+  @media print {
+    @page { size: 13.333in 7.5in; margin: 0; }
+    body { background: var(--ground); }
+    body::before { display: none; }
+    .deck { height: auto; overflow: visible; scroll-snap-type: none; }
+    .slide {
+      min-height: 0;
+      height: 7.5in;
+      page-break-after: always;
+      break-after: page;
+      overflow: hidden;
+    }
+    .slide:last-child { page-break-after: auto; break-after: auto; }
+    .rail, .counter, .hint { display: none !important; }
+  }
+</style>
+
+<main class="deck" id="deck">
+  <!-- 1 · TITLE -->
+  <section class="slide" id="s1">
+    <div class="inner">
+      <div class="brandline">
+        <span class="mark">🤝</span>
+        <span class="name">The Negotiator</span>
+      </div>
+      <p class="eyebrow">HackNation · Challenge 1 · ElevenLabs</p>
+      <h1>AI voice agents that<br />negotiate the car for you.</h1>
+      <p class="lead">
+        You describe the car by voice. Our agents call the dealers, haggle the price down live
+        on real market data, and hand you a ranked out-the-door report — with the receipts.
+      </p>
+      <span class="thesis">
+        <span class="dot"></span>
+        Core thesis:&nbsp; <b>market price = ground truth</b>
+      </span>
+    </div>
+  </section>
+
+  <!-- 2 · USER WORKFLOW -->
+  <section class="slide" id="s2">
+    <div class="inner">
+      <p class="eyebrow">What the user does</p>
+      <h2>Four steps, one minute of talking.</h2>
+      <div class="flow">
+        <div class="step">
+          <span class="n">01</span>
+          <span class="ico">🎙️</span>
+          <h3>Speak your car</h3>
+          <p>Talk to the voice agent (or type it). It builds a structured <code>job_spec</code> — trim, mileage, condition, budget.</p>
+        </div>
+        <div class="step">
+          <span class="n">02</span>
+          <span class="ico">✓</span>
+          <h3>Confirm</h3>
+          <p>Review the spec and approve it. Nothing calls a dealer until you do — a hard gate.</p>
+        </div>
+        <div class="step">
+          <span class="n">03</span>
+          <span class="ico">📞</span>
+          <h3>Agents call dealers</h3>
+          <p>A buyer agent negotiates with three dealer styles, live — price moves in the call.</p>
+        </div>
+        <div class="step">
+          <span class="n">04</span>
+          <span class="ico">📊</span>
+          <h3>Ranked report</h3>
+          <p>Best out-the-door deal, itemized and ranked, each number linked to its call transcript.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 · PIPELINE -->
+  <section class="slide" id="s3">
+    <div class="inner">
+      <p class="eyebrow">The pipeline</p>
+      <h2>One job_spec, reused verbatim, priced by real market data.</h2>
+      <div class="pipe">
+        <div class="pipe-row">
+          <div class="node">
+            <span class="tag">Intake</span>
+            <span class="title">🎙️ Voice / text</span>
+            <span class="meta">ElevenLabs Agent · Claude extract</span>
+          </div>
+          <span class="conn">→</span>
+          <div class="node emph">
+            <span class="tag">Contract</span>
+            <span class="title">job_spec</span>
+            <span class="meta">confirmed once, reused on every call</span>
+          </div>
+          <span class="conn">→</span>
+          <div class="node">
+            <span class="tag">Caller</span>
+            <span class="title">📞 buyer ⇄ seller ×3</span>
+            <span class="meta">agent-to-agent · MCP tools log quotes</span>
+          </div>
+          <span class="conn">→</span>
+          <div class="node">
+            <span class="tag">Report</span>
+            <span class="title">📊 ranked OTD</span>
+            <span class="meta">recommend + transcript evidence</span>
+          </div>
+        </div>
+
+        <div class="core">
+          <span class="label"><span class="up">↑</span> Deterministic core · no LLM</span>
+          <div class="chips">
+            <span class="chip">Pricing Anchor</span>
+            <span class="chip">red-flags</span>
+            <span class="chip">OTD normalize</span>
+            <span class="chip">nextMove</span>
+          </div>
+          <span class="note">feeds every call via MCP: lookup_market_price · get_competing_best · log_quote</span>
+        </div>
+      </div>
+      <p class="lead" style="margin-top:26px;font-size:1rem">
+        The <b style="color:var(--ink)">job_spec is the contract</b>: confirmed once, spoken verbatim to every dealer.
+        Prices come from a KBB-style anchor (mileage · condition · CPO-adjusted) — never invented.
+      </p>
+    </div>
+  </section>
+
+  <!-- 4 · ARCHITECTURE -->
+  <section class="slide" id="s4">
+    <div class="inner">
+      <p class="eyebrow">The architecture bet</p>
+      <h2>Judgment is code. Expression is agents.</h2>
+      <div class="layers">
+        <div class="layer">
+          <div class="side expr">Expression<span class="big">ElevenLabs agents</span></div>
+          <div class="body">
+            <p>Buyer + three seller counter-agents (firm · lowball-hidden-fees · upseller) hold a real, streamed conversation. They only <em>speak</em> the moves — they never decide the price.</p>
+            <div class="chips">
+              <span class="chip">discloses it's AI</span>
+              <span class="chip">no fabricated quotes</span>
+              <span class="chip">live text + voice</span>
+            </div>
+          </div>
+        </div>
+        <div class="bridge">▲ &nbsp; MCP tools bridge them &nbsp; — &nbsp; <b>log_quote · lookup_market_price · get_competing_best</b> &nbsp; ▼</div>
+        <div class="layer">
+          <div class="side judg">Judgment<span class="big">Deterministic core</span></div>
+          <div class="body">
+            <p>Pricing anchor, red-flag rules, OTD math, and the <code>nextMove</code> strategy engine are pure TypeScript functions — testable, reproducible, LLM-free. The agents express what the engine decides.</p>
+            <div class="chips">
+              <span class="chip">114 unit tests</span>
+              <span class="chip">config-driven vertical</span>
+              <span class="chip">leverage = only real quotes</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="guard">
+        <div class="g"><span class="k">Price moves for real</span><p>e.g. $18,300 → $17,800 in-call, driven by a competing quote + cash — logged, not scripted.</p></div>
+        <div class="g"><span class="k">Every number has a source</span><p>Each ranked quote links to the transcript of the call it came from.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 · STACK -->
+  <section class="slide" id="s5">
+    <div class="inner">
+      <p class="eyebrow">Built with</p>
+      <h2>A thin agent layer over a deterministic spine.</h2>
+      <div class="stack">
+        <span class="tech"><b>TypeScript</b> core + tests</span>
+        <span class="tech"><b>Next.js</b> App Router dashboard</span>
+        <span class="tech"><b>ElevenLabs</b> Agents Platform</span>
+        <span class="tech"><b>Claude</b> Opus 4.8 · intake</span>
+        <span class="tech"><b>MCP</b> client tools</span>
+        <span class="tech"><b>Railway</b> single-container deploy</span>
+      </div>
+      <div class="metrics">
+        <div class="metric"><div class="v blue">114</div><div class="l">unit tests, LLM-free core</div></div>
+        <div class="metric"><div class="v">3</div><div class="l">live dealer styles / call</div></div>
+        <div class="metric"><div class="v green">1</div><div class="l">job_spec, reused verbatim</div></div>
+        <div class="metric"><div class="v">0</div><div class="l">fabricated quotes</div></div>
+      </div>
+      <p class="lead" style="margin-top:34px">
+        The challenge is won on <b style="color:var(--ink)">call design</b>, not model size — a real price
+        that moves, honestly, on market truth.
+      </p>
+    </div>
+  </section>
+</main>
+
+<nav class="rail" id="rail" aria-label="Slides"></nav>
+<div class="counter"><b id="cur">01</b> / 05</div>
+<div class="hint">↑ ↓ · scroll</div>
+
+<script>
+  const deck = document.getElementById("deck");
+  const slides = [...document.querySelectorAll(".slide")];
+  const rail = document.getElementById("rail");
+  const cur = document.getElementById("cur");
+  let idx = 0;
+
+  slides.forEach((s, i) => {
+    const b = document.createElement("button");
+    b.setAttribute("aria-label", "Go to slide " + (i + 1));
+    b.addEventListener("click", () => s.scrollIntoView());
+    rail.appendChild(b);
+  });
+  const dots = [...rail.children];
+
+  const io = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((e) => {
+        if (e.isIntersecting) {
+          idx = slides.indexOf(e.target);
+          dots.forEach((d, i) => d.setAttribute("aria-current", i === idx ? "true" : "false"));
+          cur.textContent = String(idx + 1).padStart(2, "0");
+        }
+      });
+    },
+    { threshold: 0.55 }
+  );
+  slides.forEach((s) => io.observe(s));
+
+  addEventListener("keydown", (e) => {
+    if (["ArrowDown", "ArrowRight", "PageDown", " "].includes(e.key)) {
+      e.preventDefault();
+      slides[Math.min(idx + 1, slides.length - 1)].scrollIntoView();
+    } else if (["ArrowUp", "ArrowLeft", "PageUp"].includes(e.key)) {
+      e.preventDefault();
+      slides[Math.max(idx - 1, 0)].scrollIntoView();
+    }
+  });
+</script>
