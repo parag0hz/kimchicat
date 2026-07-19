@@ -5,6 +5,7 @@ import {
   deleteAgents,
   runRelay,
   type RelayResult,
+  type RelayTurn,
 } from "./relay";
 import { SELLER_PERSONAS } from "./prompts";
 
@@ -15,7 +16,11 @@ import { SELLER_PERSONAS } from "./prompts";
 export async function runOneLiveCall(
   sessionId: string,
   apiKey: string,
-  opts: { personaKey?: string; maxTurns?: number } = {}
+  opts: {
+    personaKey?: string;
+    maxTurns?: number;
+    onTurn?: (turn: RelayTurn) => void;
+  } = {}
 ): Promise<RelayResult> {
   const client = new ElevenLabsClient({ apiKey });
   const persona =
@@ -31,6 +36,7 @@ export async function runOneLiveCall(
       apiKey,
       sellerLabel: persona.name,
       maxTurns: opts.maxTurns ?? 14,
+      onTurn: opts.onTurn,
     });
   } finally {
     await deleteAgents(client, [buyerId, sellerId]);
