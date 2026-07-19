@@ -3,9 +3,9 @@ import Link from "next/link";
 import "./globals.css";
 
 export const metadata = {
-  title: "The Negotiator — 중고차 협상 에이전트",
+  title: "The Negotiator — Used-Car Negotiation Agent",
   description:
-    "AI가 여러 딜러에게 전화해 OTD 견적을 모으고, 시장가를 근거로 협상해 최적 딜을 추천합니다.",
+    "AI calls multiple dealers to collect out-the-door quotes, negotiates against market price, and recommends the best deal.",
 };
 
 function Nav() {
@@ -18,13 +18,13 @@ function Nav() {
         </Link>
         <span className="spacer" />
         <Link href="/intake" className="link">
-          인테이크
+          Intake
         </Link>
         <Link href="/dealers" className="link">
-          딜러
+          Dealers
         </Link>
         <Link href="/demo" className="link">
-          협상 데모
+          Demo
         </Link>
       </div>
     </nav>
@@ -33,7 +33,7 @@ function Nav() {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="ko">
+    <html lang="en">
       <body>
         <Nav />
         {children}

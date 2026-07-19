@@ -11,15 +11,15 @@ export async function POST(req: Request) {
   try {
     body = await req.json();
   } catch {
-    return NextResponse.json({ error: "본문 파싱 실패" }, { status: 400 });
+    return NextResponse.json({ error: "Failed to parse request body" }, { status: 400 });
   }
   const text = typeof body.text === "string" ? body.text.trim() : "";
   if (!text) {
-    return NextResponse.json({ error: "text 가 필요합니다." }, { status: 400 });
+    return NextResponse.json({ error: "`text` is required." }, { status: 400 });
   }
   if (!process.env.ANTHROPIC_API_KEY) {
     return NextResponse.json(
-      { error: "서버에 ANTHROPIC_API_KEY 가 설정되어 있지 않습니다." },
+      { error: "ANTHROPIC_API_KEY is not configured on the server." },
       { status: 500 }
     );
   }
@@ -64,6 +64,6 @@ export async function POST(req: Request) {
     });
   } catch (e: unknown) {
     const msg = e instanceof Error ? e.message : String(e);
-    return NextResponse.json({ error: `추출 실패: ${msg}` }, { status: 500 });
+    return NextResponse.json({ error: `Extraction failed: ${msg}` }, { status: 500 });
   }
 }

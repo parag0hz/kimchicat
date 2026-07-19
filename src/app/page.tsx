@@ -1,12 +1,12 @@
 import Link from "next/link";
 
 const STEPS = [
-  { n: "01", t: "인테이크", d: "원하는 차·예산을 텍스트/음성으로", done: true },
-  { n: "02", t: "컨펌", d: "job_spec 확인 후 통화 시작" },
-  { n: "03", t: "콜 리스트", d: "지역 딜러 목록화 (Google)", done: true },
-  { n: "04", t: "Caller", d: "딜러 3+곳 병렬 통화·견적" },
-  { n: "05", t: "Closer", d: "시장가 레버리지 협상" },
-  { n: "06", t: "리포트", d: "OTD 랭킹 + 추천 + 근거" },
+  { n: "01", t: "Intake", d: "Your car & budget, by text or voice", done: true },
+  { n: "02", t: "Confirm", d: "Approve the job_spec before any call" },
+  { n: "03", t: "Call list", d: "Local dealers via Google Places", done: true },
+  { n: "04", t: "Caller", d: "Parallel calls to 3+ dealers" },
+  { n: "05", t: "Closer", d: "Negotiate with market leverage" },
+  { n: "06", t: "Report", d: "Ranked OTD + pick + evidence" },
 ];
 
 export default function Home() {
@@ -15,43 +15,47 @@ export default function Home() {
       {/* hero */}
       <section className="section container">
         <div style={{ maxWidth: 720 }}>
-          <div className="eyebrow">중고차 구매 · 음성 협상 에이전트</div>
+          <div className="eyebrow">Used-car buying · Voice negotiation agent</div>
           <h1 style={{ marginTop: 14 }}>
-            AI가 딜러에게 전화해서,
+            AI calls the dealers
             <br />
-            <span style={{ color: "var(--brand)" }}>가격을 깎아옵니다.</span>
+            <span style={{ color: "var(--brand)" }}>and talks the price down.</span>
           </h1>
           <p className="lead" style={{ marginTop: 18 }}>
-            같은 차 스펙으로 여러 딜러의{" "}
-            <strong style={{ color: "var(--ink)" }}>out-the-door 견적</strong>을 모으고,
-            시장가(KBB)를 근거로 협상해 <strong style={{ color: "var(--ink)" }}>최적 딜</strong>을 추천합니다.
+            It collects{" "}
+            <strong style={{ color: "var(--ink)" }}>out-the-door quotes</strong> from
+            several dealers for the same spec, negotiates against market price (KBB), and
+            recommends the <strong style={{ color: "var(--ink)" }}>best deal</strong>.
           </p>
           <div className="row wrap" style={{ marginTop: 26 }}>
             <Link href="/intake" className="btn primary">
-              시작하기 →
+              Get started →
             </Link>
             <Link href="/demo" className="btn ghost">
-              협상 데모 보기
+              See the negotiation demo
             </Link>
           </div>
         </div>
 
         {/* headline stats */}
-        <div className="grid" style={{ gridTemplateColumns: "repeat(3, 1fr)", marginTop: 40 }}>
+        <div
+          className="grid"
+          style={{ gridTemplateColumns: "repeat(3, 1fr)", marginTop: 40 }}
+        >
           <div className="stat">
-            <div className="label">시장가 대비 정규화</div>
-            <div className="value">OTD 총액</div>
-            <div className="small muted">스티커 아닌 doc fee·강제옵션 포함 비교</div>
+            <div className="label">Market-normalized</div>
+            <div className="value">OTD total</div>
+            <div className="small muted">Compare full price, not the sticker</div>
           </div>
           <div className="stat">
-            <div className="label">협상 판단</div>
-            <div className="value">결정론 룰</div>
-            <div className="small muted">가짜 견적 없이 실제 레버리지만</div>
+            <div className="label">Negotiation logic</div>
+            <div className="value">Deterministic</div>
+            <div className="small muted">Real leverage only — no fabricated quotes</div>
           </div>
           <div className="stat">
-            <div className="label">최근 데모 절감</div>
+            <div className="label">Latest demo savings</div>
             <div className="value good">$726</div>
-            <div className="small muted">개인 판매자 $17,806 추천</div>
+            <div className="small muted">Private seller $17,806 recommended</div>
           </div>
         </div>
       </section>
@@ -59,9 +63,9 @@ export default function Home() {
       {/* flow */}
       <section className="section container">
         <div className="row" style={{ marginBottom: 16 }}>
-          <h2>어떻게 동작하나요</h2>
+          <h2>How it works</h2>
           <span className="spacer" />
-          <span className="badge good">✓ 3·5·6단계 코어 완료</span>
+          <span className="badge good">✓ Steps 3·5·6 core done</span>
         </div>
         <div className="flow">
           {STEPS.map((s) => (
@@ -81,24 +85,27 @@ export default function Home() {
         <div className="grid" style={{ gridTemplateColumns: "repeat(3, 1fr)" }}>
           <div className="card">
             <div className="card-title">Killer feature</div>
-            <h3>OTD 정규화</h3>
+            <h3>OTD normalization</h3>
             <p className="muted small" style={{ marginTop: 8 }}>
-              딜러는 doc fee·질소타이어·페인트보호로 비교를 흐립니다. 모든 견적을 총액으로 정규화해
-              사과 대 사과 비교를 만듭니다.
+              Dealers blur comparison with doc fees, nitrogen tires, and paint protection.
+              We normalize every quote to the out-the-door total for an apples-to-apples
+              comparison.
             </p>
           </div>
           <div className="card">
             <div className="card-title">Evidence-backed</div>
-            <h3>시장가 레버리지</h3>
+            <h3>Market leverage</h3>
             <p className="muted small" style={{ marginTop: 8 }}>
-              "감으로 깎아주세요"가 아니라 "KBB $17,400인데 OTD $19,200, $1,800 과다" 로 밀어붙입니다.
+              Not "please give me a discount," but "KBB is $17,400 and your OTD is $19,200
+              — that's $1,800 over."
             </p>
           </div>
           <div className="card">
-            <div className="card-title">정직성</div>
-            <h3>Red-flag 탐지</h3>
+            <div className="card-title">Honesty</div>
+            <h3>Red-flag detection</h3>
             <p className="muted small" style={{ marginTop: 8 }}>
-              시장가 30%↓는 사고/침수 경고, 과다 수수료는 플래그. 옵션을 숨기지 않고 정보로 제공합니다.
+              30%↓ below market flags accident/flood risk; excessive fees get flagged. We
+              surface options as information — never hide them.
             </p>
           </div>
         </div>
@@ -107,7 +114,8 @@ export default function Home() {
       <footer className="section container">
         <hr className="div" />
         <p className="muted small">
-          HackNation 6th Global AI Hackathon · Challenge 1: The Negotiator (후원: ElevenLabs)
+          HackNation 6th Global AI Hackathon · Challenge 1: The Negotiator (sponsored by
+          ElevenLabs)
         </p>
       </footer>
     </main>

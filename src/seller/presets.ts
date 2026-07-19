@@ -52,7 +52,7 @@ export const SELLER_PRESETS: Record<string, SellerConfig> = {
   },
   motivated_private: {
     seller_id: "private_seller",
-    display_name: "개인 판매자 (급매)",
+    display_name: "Private Seller (motivated)",
     type: "private",
     persona: "motivated_private",
     reservation_pct: -0.09, // 급매 → 크게 내려감

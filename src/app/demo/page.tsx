@@ -16,14 +16,14 @@ interface Row {
 function buildRows(): { anchor: ReturnType<typeof computeAnchor>; rows: Row[]; competitor: number } {
   const anchor = computeAnchor(DEMO_SPEC, BENCHMARKS, { asOf: "2026-07-18" });
 
-  // Phase 1 — 개인 판매자로 경쟁가 확보
+  // Phase 1 — establish a competing price from the private seller
   const priv = simulateNegotiation(SELLER_PRESETS.motivated_private!, anchor, {
     best_competitor: null,
     payment: "cash",
   });
   const competitor = priv.final_otd;
 
-  // Phase 2 — 딜러들에게 레버리지
+  // Phase 2 — leverage that price against the dealers
   const order = ["motivated_private", "firm", "lowball_hidden_fees", "upseller"] as const;
   const rows: Row[] = order.map((k) => {
     const cfg = SELLER_PRESETS[k]!;
@@ -57,11 +57,17 @@ function buildRows(): { anchor: ReturnType<typeof computeAnchor>; rows: Row[]; c
 }
 
 const FLAG_LABEL: Record<string, string> = {
-  below_market_title_risk: "시장 30%↓ 이력 확인",
-  excessive_fees: "수수료 과다",
-  non_firm_quote: "확정 아님",
-  deposit_pressure: "보증금 압박",
-  vin_mismatch: "VIN 불일치",
+  below_market_title_risk: "Below market — check history",
+  excessive_fees: "Excessive fees",
+  non_firm_quote: "Not firm",
+  deposit_pressure: "Deposit pressure",
+  vin_mismatch: "VIN mismatch",
+};
+
+const OUTCOME_LABEL: Record<string, string> = {
+  quote: "closed",
+  callback: "callback",
+  declined: "declined",
 };
 
 export default function DemoPage() {
@@ -80,23 +86,24 @@ export default function DemoPage() {
   return (
     <main className="section container">
       <Link href="/" className="back">
-        ← 홈
+        ← Home
       </Link>
       <div className="row wrap" style={{ marginTop: 14, marginBottom: 4 }}>
-        <div className="eyebrow">5·6단계 · 협상 & 리포트</div>
+        <div className="eyebrow">Steps 5·6 · Negotiate & Report</div>
         <span className="spacer" />
-        <span className="badge neutral">오프라인 결정론 시뮬 · 키 불필요</span>
+        <span className="badge neutral">Offline deterministic sim · no keys</span>
       </div>
-      <h1 style={{ fontSize: "2rem" }}>협상 결과 리포트</h1>
+      <h1 style={{ fontSize: "2rem" }}>Negotiation report</h1>
       <p className="lead" style={{ marginTop: 10 }}>
-        2019 Honda Civic EX 기준, 딜러 3곳 + 개인 판매자에게 buyer 에이전트가 시장가를 레버리지로 협상한 결과입니다.
+        For a 2019 Honda Civic EX, the buyer agent negotiated against market price with 3
+        dealers and a private seller.
       </p>
 
       {/* anchor summary */}
       <div className="row wrap" style={{ gap: 28, marginTop: 22 }}>
-        <MiniStat label="공정가 (fair)" value={usd(anchor.market.fair)} />
-        <MiniStat label="목표 OTD" value={usd(anchor.target_otd)} good />
-        <MiniStat label="red-flag (30%↓)" value={usd(anchor.red_flag_low)} />
+        <MiniStat label="Fair value" value={usd(anchor.market.fair)} />
+        <MiniStat label="Target OTD" value={usd(anchor.target_otd)} good />
+        <MiniStat label="Red-flag (30%↓)" value={usd(anchor.red_flag_low)} />
       </div>
 
       {/* recommendation */}
@@ -104,16 +111,16 @@ export default function DemoPage() {
         <div className="row wrap">
           <div>
             <div className="card-title" style={{ marginBottom: 6 }}>
-              추천 딜
+              Recommended deal
             </div>
             <div style={{ fontSize: "1.5rem", fontWeight: 750, letterSpacing: "-0.02em" }}>
               {best.cfg.display_name}
             </div>
             <div className="row wrap" style={{ marginTop: 8, gap: 8 }}>
-              <span className="badge good">✓ 최저 OTD</span>
-              <span className="badge neutral">{best.quote.vs_market} vs 시장가</span>
+              <span className="badge good">✓ Lowest OTD</span>
+              <span className="badge neutral">{best.quote.vs_market} vs market</span>
               <span className="badge neutral">
-                결과: {best.quote.call_outcome === "quote" ? "계약 성사" : best.quote.call_outcome}
+                {OUTCOME_LABEL[best.quote.call_outcome] ?? best.quote.call_outcome}
               </span>
             </div>
           </div>
@@ -123,7 +130,7 @@ export default function DemoPage() {
               {usd(best.quote.otd_total)}
             </div>
             <div className="mono" style={{ color: "#5fd05f", fontWeight: 700 }}>
-              최고 견적 대비 {usd(savings)} 절감
+              {usd(savings)} saved vs highest quote
             </div>
           </div>
         </div>
@@ -131,22 +138,22 @@ export default function DemoPage() {
 
       {/* OTD comparison */}
       <div className="card pad-lg" style={{ marginTop: 22 }}>
-        <div className="card-title">OTD 비교 · 오프닝 → 최종</div>
+        <div className="card-title">OTD comparison · opening → final</div>
         <div className="legend">
           <span className="k">
-            <span className="sw" style={{ background: "var(--good)" }} /> 추천(최저)
+            <span className="sw" style={{ background: "var(--good)" }} /> Recommended (lowest)
           </span>
           <span className="k">
-            <span className="sw" style={{ background: "var(--c1)" }} /> 최종 OTD
+            <span className="sw" style={{ background: "var(--c1)" }} /> Final OTD
           </span>
           <span className="k">
-            <span className="sw" style={{ background: "var(--surface-3)" }} /> 오프닝
+            <span className="sw" style={{ background: "var(--surface-3)" }} /> Opening
           </span>
           <span className="k">
             <span
               style={{ width: 10, height: 12, borderLeft: "2px solid rgba(12,163,12,0.7)" }}
             />{" "}
-            목표 OTD ({usd(anchor.target_otd)})
+            Target OTD ({usd(anchor.target_otd)})
           </span>
         </div>
         <div className="cmp">
@@ -160,7 +167,7 @@ export default function DemoPage() {
                 <div className="who">
                   <div className="name">{r.cfg.display_name}</div>
                   <div className="sub">
-                    {r.cfg.type === "private" ? "개인" : "딜러"} · {r.cfg.persona}
+                    {r.cfg.type === "private" ? "Private" : "Dealer"} · {r.cfg.persona}
                   </div>
                 </div>
                 <div className="scale">
@@ -183,7 +190,7 @@ export default function DemoPage() {
                   {diff > 0 ? (
                     <div className="mv">↓ {usd(diff)}</div>
                   ) : diff < 0 ? (
-                    <div className="mv none">↑ {usd(-diff)} 공개</div>
+                    <div className="mv none">↑ {usd(-diff)} revealed</div>
                   ) : (
                     <div className="mv none">-</div>
                   )}
@@ -196,18 +203,18 @@ export default function DemoPage() {
 
       {/* details table */}
       <div className="card pad-lg" style={{ marginTop: 22, overflowX: "auto" }}>
-        <div className="card-title">항목별 견적 (OTD 정규화)</div>
+        <div className="card-title">Itemized quotes (OTD-normalized)</div>
         <table className="table">
           <thead>
             <tr>
-              <th>판매자</th>
-              <th className="num">차값</th>
-              <th className="num">doc fee</th>
-              <th className="num">애드온</th>
-              <th className="num">세금</th>
+              <th>Seller</th>
+              <th className="num">Vehicle</th>
+              <th className="num">Doc fee</th>
+              <th className="num">Add-ons</th>
+              <th className="num">Tax</th>
               <th className="num">OTD</th>
-              <th className="num">vs 시장가</th>
-              <th>플래그</th>
+              <th className="num">vs market</th>
+              <th>Flags</th>
             </tr>
           </thead>
           <tbody>
@@ -251,9 +258,10 @@ export default function DemoPage() {
       </div>
 
       <p className="small muted" style={{ marginTop: 16 }}>
-        판단(다음 협상 수)은 결정론 룰 엔진 <code>nextMove</code>가, 가격 방어는 seller 엔진의 예약가
-        floor가 담당합니다 — 가짜 견적 없이 실제 확보한 경쟁가(개인 판매자 {usd(best.sim.opening_otd)}선)만
-        레버리지로 사용. 라이브 음성 통화(ElevenLabs)는 이 로직 위에 얹힙니다.
+        The next move is decided by the deterministic rule engine <code>nextMove</code>;
+        price is defended by the seller engine's reservation floor. Leverage uses only real
+        collected quotes (the private seller at ~{usd(best.sim.opening_otd)}) — no fabricated
+        quotes. Live voice calls (ElevenLabs) sit on top of this logic.
       </p>
     </main>
   );
