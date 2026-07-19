@@ -1,45 +1,122 @@
-# The Negotiator — 중고차 딜러 협상 에이전트 (빌드 핸드오프)
+# The Negotiator
 
-HackNation 6th Global AI Hackathon · **Challenge 1: The Negotiator** (후원: ElevenLabs)
-Claude Code로 빌드 착수하기 위한 문서 세트.
+**AI voice agents that call used-car dealers, negotiate the price down on real market data, and hand you a ranked out-the-door report — with the receipts.**
 
-## 한 줄 정의
-중고차를 살 때, AI 음성 에이전트가 여러 **딜러**에게 전화를 걸어 같은 차 스펙에 대한
-**out-the-door(OTD) 견적을 모으고**, 시장가(KBB)를 근거로 **협상**해서, 최적의 딜을 랭킹 리포트로 추천한다.
+HackNation 6th Global AI Hackathon · **Challenge 1: The Negotiator** (sponsored by ElevenLabs)
 
-## 확정된 방향 (아이데이션 결과)
-- **시장(vertical)**: 중고차 구매 (used car buying).
-- **왜 중고차**: 시장가가 형성돼 있어 **ground truth(공정가)**가 존재 → 비교·red-flag·협상 목표가 모두 근거 기반.
-- **타겟**: **딜러 3~4곳이 뼈대**(같은 스펙 → OTD 비교 가능), **급한 개인 판매자 1명은 협상 하이라이트용 양념**.
-- **통화 상대**: **카운터 에이전트 (agent-to-agent)** — 판매자를 성격/예약가 기반 AI로 시뮬레이션.
-- **필수 플랫폼**: ElevenLabs Agents (음성). 실제 전화(Twilio/SIP)는 선택.
+> Core thesis: **market price = ground truth.** Every comparison, red-flag, and negotiation target is anchored to a real market value — never invented.
 
-## 핵심 차별화 (심사 홀리는 3가지)
-1. **OTD 정규화** — 스티커가 아니라 doc fee·강제옵션·시장조정 포함 총액으로 비교 (comparability 요건 격파).
-2. **근거 기반 협상** — "KBB $17,400인데 당신 OTD $19,200, $1,800 과다" 식으로 시장가를 레버리지.
-3. **Red-flag 탐지** — 시장가 30%↓ = 사고/침수 경고, 과다 수수료 플래그.
+---
 
-## 문서 인덱스 (읽는 순서)
-| 파일 | 내용 |
+## What it does
+
+You describe the car you want by **voice**. From there:
+
+1. 🎙️ **Intake** — an ElevenLabs voice agent (or a text box) turns your requirements into a structured `job_spec`.
+2. ✓ **Confirm** — you approve the spec. Nothing calls a dealer until you do (a hard gate).
+3. 📞 **Call** — a buyer agent negotiates with **three dealer counter-agents** (firm · lowball-with-hidden-fees · upseller), live, agent-to-agent. The price actually **moves during the call**, driven by real leverage (a competing quote + cash).
+4. 📊 **Report** — every itemized quote is normalized to an **out-the-door (OTD)** total, ranked lowest-first, with the best deal recommended and **each number linked to the transcript it came from**.
+
+**Live demo:** https://kimchicat-production.up.railway.app  ·  **Tech deck:** [`slides/tech-deck.pdf`](slides/tech-deck.pdf)
+
+---
+
+## How it meets the challenge
+
+| Requirement | How |
 |---|---|
-| `01-spec.md` | 대회 요구사항·3모듈·Success Criteria·심사·강/약 제출 |
-| `02-concept.md` | 제품 컨셉·"시장가=ground truth" 논지·딜러 타겟 결정 |
-| `03-architecture.md` | 시스템 아키텍처·컴포넌트·기술 스택 |
-| `04-data-model.md` | job_spec / quote / pricing_anchor / seller_config 스키마 |
-| `05-pricing-redflags.md` | Pricing Anchor 엔진·벤치마크 소스·red-flag 규칙 |
-| `06-negotiation-agents.md` | 협상 전략 엔진(룰) + 판매자 에이전트 성격 프롬프트 |
-| `07-demo-eval-build.md` | 데모 대본·eval(골든콜)·MVP 빌드 플랜 |
+| **Voice intake → structured spec** | ElevenLabs Conversational AI agent; also a text path. Both converge on the same `job_spec`. |
+| **3+ live calls to distinct dealer styles** | Buyer agent ↔ 3 seller counter-agents (firm / lowball-hidden-fees / upseller), one click via **"Run all 3 dealers."** |
+| **Price moves from real leverage (not scripted)** | e.g. `$18,300 → $17,800` in-call, driven by a real competing quote + cash — logged mid-call via MCP tools. |
+| **Honesty** | Agents disclose they're AI; leverage uses **only quotes actually collected** — no fabricated competitors or inventory. |
+| **Ranked report with evidence** | OTD-normalized ranking + recommendation + a **source transcript** behind every quote. |
 
-## Claude Code 착수 순서
-1. `01`~`02` 읽고 목표·요건 정렬.
-2. `04` 스키마부터 타입/모델 정의.
-3. `05` Pricing Anchor + red-flag 규칙(순수 함수, 테스트 먼저).
-4. `06` 협상 전략 엔진 + 판매자 에이전트.
-5. `03` 오케스트레이션 + 대시보드.
-6. `07` 데모 대본대로 end-to-end 연결.
+---
 
-## 필수 준수 (Non-Negotiable)
-- **정직성**: 에이전트는 AI임을 밝히고("로봇이세요?"에 정직), **없는 경쟁 견적을 조작하지 않음**(실제 모은 것만 레버리지).
-- **모든 통화는 구조화된 결과로 종료**: 항목별 견적 / 콜백 약속 / 문서화된 거절.
-- **루프 닫기**: 인테이크 → 통화 → 협상 → 랭킹 추천 + 녹취 근거.
-- 이 챌린지는 모델 아키텍처가 아니라 **대화 설계(call design)**로 이긴다.
+## How it works
+
+```
+Intake (voice / text) ──▶ job_spec ──▶ Caller (buyer ⇄ seller ×3) ──▶ Report (ranked OTD)
+                          confirmed    agent-to-agent, MCP tools      recommend + evidence
+                            once,       log itemized quotes live
+                          reused
+                          verbatim
+        ▲ Deterministic core (no LLM): Pricing Anchor · red-flags · OTD · nextMove
+          feeds every call via MCP: lookup_market_price · get_competing_best · log_quote
+```
+
+**The architecture bet — judgment is code, expression is agents.**
+Pricing, red-flag rules, OTD math, and the `nextMove` strategy engine are **pure TypeScript functions — deterministic, tested (114 unit tests), LLM-free.** The ElevenLabs agents only *speak* the moves the engine decides; they never invent a price. The `job_spec` is the contract: confirmed once, reused verbatim on every call.
+
+Prices are anchored to a **KBB-style market value**, adjusted for mileage, condition (KBB scale), and certification (CPO / third-party carry a premium).
+
+### Winning differentiators
+- **OTD normalization** — compare the true out-the-door total (vehicle + doc fee + add-ons + tax), not the sticker.
+- **Market anchor as leverage** — "KBB fair is $17,400, your OTD is $19,200" is how the buyer pushes down.
+- **Red-flag detection (rules)** — 30% below market → title/accident risk; fees > 12% of vehicle price → excessive-fees flag. Shown as information, never hidden.
+
+---
+
+## Tech stack
+
+TypeScript · Next.js (App Router) · **ElevenLabs Agents Platform** · **Claude** (Opus 4.8, intake extraction) · **MCP** client tools · Vitest · deployed on **Railway** (single always-on container).
+
+## Run it locally
+
+```bash
+npm install
+npm run dev        # dashboard at http://localhost:3000
+npm test           # 114 unit tests (deterministic core)
+npm run typecheck  # tsc --noEmit
+npm run build      # production build
+npm run dealers    # dealer call-list demo (Google Places, needs GOOGLE_MAPS_API_KEY)
+```
+
+Environment variables (server-side only — see [`DEPLOY.md`](DEPLOY.md)):
+
+| Var | Required | Purpose |
+|---|---|---|
+| `ELEVENLABS_API_KEY` | ✅ | voice intake + live agent-to-agent calls |
+| `ANTHROPIC_API_KEY` | ✅ | text/voice intake extraction |
+| `GOOGLE_MAPS_API_KEY` | optional | live dealer call-list (`/dealers`); falls back to sample data |
+
+## Deploy
+
+Single always-on container (the session store is in-memory and calls run ~90s, so **not** serverless). Railway / Render config and the full checklist are in [`DEPLOY.md`](DEPLOY.md).
+
+## Repository layout
+
+| Path | What |
+|---|---|
+| [`src/core/`](src/core/) | Deterministic engine — pricing anchor, red-flags, OTD, `nextMove`, config-driven thresholds. Pure functions + tests. |
+| [`src/intake/`](src/intake/) | Requirement extraction into `job_spec`. |
+| [`src/agents/`](src/agents/) | ElevenLabs agents — voice intake, buyer↔seller relay (SSE-streamed), campaign. |
+| [`src/mcp/`](src/mcp/) | MCP tool handlers (`log_quote`, `lookup_market_price`, `get_competing_best`, `flag_redflag`). |
+| [`src/seller/`](src/seller/) | Seller counter-agent presets + deterministic negotiation simulation. |
+| [`src/store/`](src/store/) | In-memory session store (draft → confirmed gate, quotes, call transcripts). |
+| [`src/app/`](src/app/) | Next.js dashboard — `/intake`, `/session/[id]`, `/demo`, `/dealers`, API routes. |
+| [`slides/`](slides/) | Tech-video deck (HTML + PDF). |
+
+## Non-negotiables (honesty)
+
+- Agents **disclose they are AI** and answer "are you a robot?" honestly — without losing the quote.
+- **No fabricated competing quotes, inventory, or work.** Leverage comes only from real collected quotes + the market anchor.
+- **Every call ends in a structured outcome:** itemized quote, callback, or documented decline — never a vague "around two grand."
+
+---
+
+## Design docs (Korean)
+
+The design/spec set the build followed (read in order):
+
+| File | Contents |
+|---|---|
+| [`01-spec.md`](01-spec.md) | Challenge requirements · 3 modules · success criteria |
+| [`02-concept.md`](02-concept.md) | "Market price = ground truth" thesis · dealer targeting |
+| [`03-architecture.md`](03-architecture.md) | System architecture · components · stack |
+| [`04-data-model.md`](04-data-model.md) | `job_spec` / `quote` / `pricing_anchor` / `seller_config` schemas |
+| [`05-pricing-redflags.md`](05-pricing-redflags.md) | Pricing Anchor engine · red-flag rules |
+| [`06-negotiation-agents.md`](06-negotiation-agents.md) | Rule-based strategy engine + agent persona prompts |
+| [`07-demo-eval-build.md`](07-demo-eval-build.md) | Demo script · golden-call eval · build plan |
+
+> This challenge is won on **call design** — a real price that moves, honestly, on market truth — not on model size.
