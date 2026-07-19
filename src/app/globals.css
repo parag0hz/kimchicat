@@ -712,6 +712,50 @@ select:focus {
 .speaking-dot {
   animation: blink 1s ease-in-out infinite;
 }
+
+/* ---------- parallel dealer board ---------- */
+.parboard {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.parrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 14px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-left: 2px solid var(--line);
+}
+.parrow .lbl {
+  font-weight: 650;
+  font-size: 0.9rem;
+}
+.parrow .st {
+  font-size: 0.82rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.parrow.calling {
+  border-left-color: var(--brand, #3987e5);
+}
+.parrow.calling .st {
+  color: var(--brand, #3987e5);
+}
+.parrow.done {
+  border-left-color: #3fae6b;
+}
+.parrow.done .st {
+  color: #3fae6b;
+}
+.parrow.error {
+  border-left-color: #c9895a;
+  opacity: 0.72;
+}
 @keyframes blink {
   0%,
   100% {

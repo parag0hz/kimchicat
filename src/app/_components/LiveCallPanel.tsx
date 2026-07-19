@@ -8,6 +8,15 @@ interface Turn {
   text: string;
 }
 
+// 병렬 통화 진행 보드 한 줄
+interface ParState {
+  key: string;
+  label: string;
+  state: "calling" | "done" | "error";
+  turns: number;
+  seller?: string;
+}
+
 const PERSONAS = [
   { key: "firm", label: "Firm dealer" },
   { key: "lowball_hidden_fees", label: "Lowball (hidden fees)" },
@@ -28,7 +37,7 @@ export function LiveCallPanel({ sessionId }: { sessionId: string }) {
   const [playIdx, setPlayIdx] = useState<number | null>(null); // 지금 말하는(공개되는) 말풍선
   const [muted, setMuted] = useState(false);
   const [replaying, setReplaying] = useState(false);
-  const [batch, setBatch] = useState<{ i: number; total: number; label: string } | null>(null);
+  const [par, setPar] = useState<ParState[] | null>(null);
 
   const stopRef = useRef(false); // 모든 오디오/프레젠터 중단
   const mutedRef = useRef(false);
@@ -220,14 +229,15 @@ export function LiveCallPanel({ sessionId }: { sessionId: string }) {
 
   // 단일 통화: 텍스트 스트리밍 + 프레젠터가 음성 페이스로 공개+재생 (싱크)
   async function run() {
-    if (loading || presenting || busyRef.current || batch) return;
-    busyRef.current = true; // 동기 재진입 가드 (빠른 더블클릭 시 통화 2개 동시 실행 방지)
+    if (busyRef.current) return; // 동기 재진입 가드 (단일/병렬/replay 모두 커버)
+    busyRef.current = true;
     await teardown(); // 이전 통화 프레젠터/오디오 정리 (중첩 방지)
 
     stopRef.current = false;
     pendingRef.current = [];
     revealedRef.current = 0;
     streamDoneRef.current = false;
+    setPar(null); // 단일 통화 → 병렬 보드 정리
     setLoading(true);
     setError(null);
     setTurns([]);
@@ -267,52 +277,70 @@ export function LiveCallPanel({ sessionId }: { sessionId: string }) {
     }
   }
 
-  // 3종 딜러에게 순차 라이브 통화 → 각 견적 로깅 → 아래 랭킹 리포트로 비교 (텍스트 스트리밍, 빠르게)
+  // 3종 딜러에게 **병렬** 라이브 통화 (Promise.all). 통화 하나 = buyer+seller 2 WS라 3병렬 =
+  // 6 WS 동시 → 티어 동시성 한계로 한 건이 드롭될 수 있어, 0턴으로 끝난 통화는 순차로 한 번
+  // 재시도(동시성 여유). 병렬의 속도 + 3/3 안정. 병렬 중엔 딜러별 진행 보드를 보여준다.
   async function runAll() {
-    if (loading || presenting || busyRef.current || batch) return;
+    if (busyRef.current) return;
     busyRef.current = true;
     await teardown();
     stopRef.current = false;
-    streamDoneRef.current = true; // 프레젠터 미사용 (음성 없이 텍스트만 빠르게)
+    streamDoneRef.current = true; // 프레젠터 미사용
     setError(null);
     setMeta(null);
     setPlayIdx(null);
+    setTurns(null); // 병렬은 단일 전사 안 씀
+    setPar(PERSONAS.map((p) => ({ key: p.key, label: p.label, state: "calling", turns: 0 })));
+
+    const patch = (i: number, fn: (s: ParState) => ParState) =>
+      setPar((prev) => (prev ? prev.map((s, j) => (j === i ? fn(s) : s)) : prev));
 
     const ac = new AbortController();
     acRef.current = ac;
-    const timer = setTimeout(() => ac.abort(), 320_000);
-    const keys = PERSONAS.map((p) => p.key);
-    try {
-      for (let i = 0; i < keys.length; i++) {
-        if (stopRef.current) break;
-        const key = keys[i]!;
-        const label = PERSONAS[i]!.label;
-        setBatch({ i: i + 1, total: keys.length, label });
-        setTurns([]); // 이 통화 전사만 표시
-        let sellerName = label;
-        await streamCall(
-          key,
-          {
-            onTurn: (role, text) => setTurns((prev) => [...(prev ?? []), { role, text }]), // 즉시 텍스트
-            onDone: (d) => {
-              sellerName = d.sellerLabel ?? label;
-              router.refresh(); // 각 통화 견적 누적 반영
-            },
-            onError: (msg) => setError(msg),
+    const timer = setTimeout(() => ac.abort(), 340_000);
+    const turnsOf = PERSONAS.map(() => 0);
+
+    const oneCall = (i: number) => {
+      const p = PERSONAS[i]!;
+      turnsOf[i] = 0;
+      patch(i, (s) => ({ ...s, state: "calling", turns: 0 }));
+      return streamCall(
+        p.key,
+        {
+          onTurn: () => {
+            const n = (turnsOf[i] ?? 0) + 1;
+            turnsOf[i] = n;
+            patch(i, (s) => ({ ...s, turns: n }));
           },
-          ac.signal
-        );
-        setMeta({ sellerLabel: sellerName, outcome: "logged" });
-        if (i < keys.length - 1 && !stopRef.current) await sleep(4000); // 세션 정리 여유
+          onDone: (d) => patch(i, (s) => ({ ...s, seller: d.sellerLabel })),
+          onError: () => {},
+        },
+        ac.signal
+      ).then(
+        () => patch(i, (s) => ({ ...s, state: (turnsOf[i] ?? 0) > 0 ? "done" : "error" })),
+        () => patch(i, (s) => ({ ...s, state: "error" }))
+      );
+    };
+
+    try {
+      // 1차: 3건 동시
+      await Promise.all(PERSONAS.map((_, i) => oneCall(i)));
+      router.refresh();
+      // 드롭(0턴)된 통화만 순차 재시도 — 이제 동시성 여유
+      for (let i = 0; i < PERSONAS.length; i++) {
+        if (stopRef.current) break;
+        if (turnsOf[i] === 0) {
+          await oneCall(i);
+          router.refresh();
+        }
       }
     } catch (e) {
-      if (e instanceof DOMException && e.name === "AbortError") setError("Batch call cut off.");
-      else setError(e instanceof Error ? e.message : String(e));
+      if (!(e instanceof DOMException && e.name === "AbortError"))
+        setError(e instanceof Error ? e.message : String(e));
     } finally {
       clearTimeout(timer);
       acRef.current = null;
-      busyRef.current = false;
-      setBatch(null);
+      busyRef.current = false; // 보드는 결과(✓)로 유지 — parRunning=false라 버튼 재활성
     }
   }
 
@@ -358,20 +386,22 @@ export function LiveCallPanel({ sessionId }: { sessionId: string }) {
     mutedRef.current = m; // 다음 대사부터 반영 (현재 재생 중인 클립은 마저 끝냄)
   }
 
-  const showTranscript = turns && turns.length > 0;
-  const busy = loading || presenting || replaying || !!batch;
+  const showTranscript = !par && turns && turns.length > 0;
+  const parRunning = par ? par.some((s) => s.state === "calling") : false;
+  const busy = loading || presenting || replaying || parRunning;
   const canReplay = !busy && showTranscript;
 
   return (
     <div className="card pad-lg" style={{ marginTop: 22 }}>
       <div className="card-title">Live call · ElevenLabs agent-to-agent</div>
       <p className="muted small" style={{ marginTop: -4, marginBottom: 14 }}>
-        Run all 3 dealer styles back-to-back for a ranked comparison, or one at a time to watch
-        (and hear) a single negotiation unfold line-by-line. Real agent-to-agent calls.
+        Call all 3 dealer styles <strong style={{ color: "var(--ink)" }}>in parallel</strong> for a
+        ranked comparison, or run one at a time to watch (and hear) a single negotiation unfold
+        line-by-line. Real agent-to-agent calls.
       </p>
       <div className="row wrap" style={{ alignItems: "center", gap: 8 }}>
         <button className="btn primary" onClick={runAll} disabled={busy}>
-          {batch ? `Calling ${batch.label} (${batch.i}/${batch.total})…` : "▶ Run all 3 dealers"}
+          {parRunning ? "Calling 3 dealers in parallel…" : "▶ Run all 3 dealers"}
         </button>
         <span className="muted small">or one:</span>
         <select
@@ -404,11 +434,11 @@ export function LiveCallPanel({ sessionId }: { sessionId: string }) {
         </p>
       )}
 
-      {(meta || busy) && (
+      {(meta || busy || par) && (
         <div className="row wrap" style={{ marginTop: 14, gap: 8, alignItems: "center" }}>
-          {batch ? (
-            <span className="badge warn">
-              ● dealer {batch.i}/{batch.total} · {batch.label}
+          {par ? (
+            <span className={`badge ${parRunning ? "warn" : "good"}`}>
+              {parRunning ? "● 3 dealers · parallel" : "✓ 3 dealers called"}
             </span>
           ) : (
             <>
@@ -429,6 +459,23 @@ export function LiveCallPanel({ sessionId }: { sessionId: string }) {
               </button>
             )
           )}
+        </div>
+      )}
+
+      {par && (
+        <div className="parboard">
+          {par.map((s) => (
+            <div key={s.key} className={`parrow ${s.state}`}>
+              <span className="lbl">{s.seller ?? s.label}</span>
+              <span className="st">
+                {s.state === "calling"
+                  ? `negotiating… ${s.turns} turns`
+                  : s.state === "done"
+                    ? "✓ quote logged"
+                    : "✗ no quote"}
+              </span>
+            </div>
+          ))}
         </div>
       )}
 
