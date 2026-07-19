@@ -21,8 +21,8 @@ describe("pricing 헬퍼", () => {
     expect(netToSeller(19997, 1200)).toBe(18797);
   });
   it("reservationNet = fair*(1+reservation_pct)", () => {
-    expect(reservationNet(SELLER_PRESETS.firm!, anchor)).toBe(17400); // +0.0
-    expect(reservationNet(SELLER_PRESETS.motivated_private!, anchor)).toBe(16878); // -0.03
+    expect(reservationNet(SELLER_PRESETS.firm!, anchor)).toBe(16530); // -0.05
+    expect(reservationNet(SELLER_PRESETS.motivated_private!, anchor)).toBe(15834); // -0.09
   });
 });
 

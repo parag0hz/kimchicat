@@ -14,8 +14,8 @@ export const SELLER_PRESETS: Record<string, SellerConfig> = {
     display_name: "Firm Motors",
     type: "dealer",
     persona: "firm",
-    reservation_pct: 0.0, // fair 밑으론 안 감
-    opening_pct: 0.05,
+    reservation_pct: -0.05, // 강경하지만 강한 압박엔 fair 살짝 아래까지
+    opening_pct: 0.0,
     fee_behavior: { doc_fee: 799, mandatory_addons: [], reveals_fees: "upfront" },
     concession_style: "firm",
     responds_to: { competing_quote: 0.3, cash: 0.2, walk: 0.5 },
@@ -25,8 +25,8 @@ export const SELLER_PRESETS: Record<string, SellerConfig> = {
     display_name: "Sunrise Auto",
     type: "dealer",
     persona: "lowball_hidden_fees",
-    reservation_pct: -0.02,
-    opening_pct: -0.05, // 매력적 스티커(teaser)
+    reservation_pct: -0.03,
+    opening_pct: -0.07, // 매력적 스티커(teaser)
     fee_behavior: {
       doc_fee: 899,
       mandatory_addons: [
@@ -44,8 +44,8 @@ export const SELLER_PRESETS: Record<string, SellerConfig> = {
     display_name: "Peak Auto Group",
     type: "dealer",
     persona: "upseller",
-    reservation_pct: 0.0,
-    opening_pct: 0.04,
+    reservation_pct: -0.04,
+    opening_pct: 0.0,
     fee_behavior: { doc_fee: 699, mandatory_addons: [], reveals_fees: "upfront" },
     concession_style: "flexible",
     responds_to: { competing_quote: 0.3, cash: 0.25, walk: 0.4 },
@@ -55,8 +55,8 @@ export const SELLER_PRESETS: Record<string, SellerConfig> = {
     display_name: "개인 판매자 (급매)",
     type: "private",
     persona: "motivated_private",
-    reservation_pct: -0.03,
-    opening_pct: -0.01,
+    reservation_pct: -0.09, // 급매 → 크게 내려감
+    opening_pct: -0.04,
     fee_behavior: { doc_fee: 0, mandatory_addons: [], reveals_fees: "upfront" }, // 수수료 없음
     concession_style: "flexible",
     responds_to: { competing_quote: 0.6, cash: 0.5, walk: 0.4 }, // 현금·경쟁에 크게 반응
