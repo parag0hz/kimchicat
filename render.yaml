@@ -1,0 +1,22 @@
+# Render Blueprint — https://render.com/docs/blueprint-spec
+# 배포: Render → New → Blueprint → 이 repo 연결. 그러면 아래 설정대로 잡힌다.
+# ⚠️ in-memory 세션 + 90초 라이브 통화 때문에 단일 상시 인스턴스가 필수.
+services:
+  - type: web
+    name: the-negotiator
+    runtime: node
+    # starter = 항상 켜짐(권장). free로 내리면 15분 유휴 시 잠들어(spin-down)
+    # 메모리 세션이 날아가고 콜드스타트가 걸린다 — 심사엔 starter 권장.
+    plan: starter
+    numInstances: 1 # 오토스케일 없이 정확히 1개 (메모리 세션이 한 프로세스에 있어야 함)
+    buildCommand: npm install && npm run build
+    startCommand: npm start # next start -p ${PORT}, Render가 PORT 주입
+    autoDeploy: false # 심사 중 자동 재배포로 세션 날리는 사고 방지
+    healthCheckPath: /
+    envVars:
+      - key: ELEVENLABS_API_KEY # 필수 — 음성 인테이크 + 라이브 통화
+        sync: false # 대시보드에서 직접 입력 (repo에 값 저장 안 함)
+      - key: ANTHROPIC_API_KEY # 인테이크 분석 (sk-ant-...)
+        sync: false
+      - key: GOOGLE_MAPS_API_KEY # 선택 — /dealers 실시간, 없으면 샘플 폴백
+        sync: false

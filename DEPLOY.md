@@ -11,6 +11,10 @@ The Negotiator를 **심사자가 열어서 쓸 수 있는 공개 URL**로 배포
 
 → **Railway 권장** (단일 상시 Node 컨테이너, `npm run build && npm start`, **오토스케일 OFF · 인스턴스 정확히 1개 · scale-to-zero 비활성**). Render / Fly.io(1 인스턴스 고정, spin-down 없음)도 동등한 대안.
 
+**설정 파일은 둘 다 준비돼 있다** — 고른 플랫폼이 자기 파일을 읽는다:
+- Railway → [`railway.json`](railway.json) (NIXPACKS, `npm start`, replica 1)
+- Render → [`render.yaml`](render.yaml) Blueprint (starter=상시, `plan: free`는 15분 유휴 시 잠들어 세션 소멸 주의)
+
 ---
 
 ## Railway 배포 절차
