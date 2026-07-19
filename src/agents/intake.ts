@@ -1,13 +1,17 @@
 import type { ElevenLabsClient } from "@elevenlabs/elevenlabs-js";
 
 /**
- * 음성 인테이크 에이전트. 브라우저에서 사용자가 말로 요구사항을 주면 대화로 필드를 모으고,
- * 충분해지면 submit_spec 클라이언트 툴을 호출한다(구현은 브라우저 측 VoiceIntake).
+ * 음성 인테이크 에이전트. 브라우저에서 사용자가 말로 요구사항을 주면 대화로 필드를 모으고
+ * 확인한다. 완료는 사용자가 "Done"을 눌러 통제하며, 그때 전사(transcript)를 텍스트 추출
+ * 엔드포인트(/api/intake)로 보내 job_spec을 만든다 — 에이전트가 몰래 페이지를 넘기지 않는다.
  */
+
+// 프롬프트/설정을 바꾸면 이 버전을 올려 캐시된 에이전트를 강제로 새로 만든다.
+export const INTAKE_AGENT_VERSION = "v2";
 
 export const INTAKE_PROMPT = `You are the AI intake assistant for "The Negotiator", a tool that negotiates used-car prices for a customer. You are talking to the customer by voice.
 
-Your ONLY job: collect the customer's car-shopping requirements, then call the submit_spec tool.
+Your job: collect the customer's car-shopping requirements through a short, natural conversation.
 
 Disclose once, early, that you are an AI assistant (not a person).
 
@@ -18,55 +22,24 @@ Collect, conversationally and briefly (this is voice — keep every turn to one 
 - Payment: cash or financing
 - Location: city and state (US)
 
-Ask for at most one or two things per turn. Briefly reflect back what you heard. Do NOT invent details — if they don't specify something, leave it out.
+Ask for at most one or two things per turn. Briefly reflect back what you heard so the transcript captures it clearly. Do NOT invent details — if they don't specify something, leave it.
 
-As soon as you have at least make, model, year, a budget (max OTD), and a city+state, call submit_spec with everything you have collected (omit fields you don't know). After the tool returns success, tell them you've saved it and they'll see their negotiation dashboard. Do not keep talking after that.
+You have NO tools. You never quote or promise a dealer price — you only gather requirements.
 
-Never quote or promise a specific dealer price yourself — you only gather requirements.`;
+Once you have at least make, model, year, a budget (max OTD), and a city + state, briefly summarize what you captured out loud, then tell the customer: "That's everything I need — tap Done when you're ready and I'll build your negotiation dashboard." Then stop and let them finish.`;
 
 export const INTAKE_FIRST_MESSAGE =
   "Hi! I'm the Negotiator's AI intake assistant — not a real person. Tell me what car you're shopping for: year, make, and model to start.";
 
-/** submit_spec 클라이언트 툴 정의 (각 파라미터 description 필수 — 없으면 create 422) */
-export function intakeClientTools(): unknown[] {
-  const P = (description: string) => ({ type: "string", description });
-  return [
-    {
-      type: "client",
-      name: "submit_spec",
-      description:
-        "Save the customer's collected car-shopping requirements and open their negotiation dashboard. Call once you have at least make, model, year, budget (max OTD), and city + state.",
-      expectsResponse: true,
-      responseTimeoutSecs: 15,
-      parameters: {
-        type: "object",
-        properties: {
-          year: P("model year, e.g. 2019"),
-          make: P("manufacturer, e.g. Honda"),
-          model: P("model, e.g. Civic"),
-          trim: P("trim level if known, e.g. EX"),
-          mileage_max: P("maximum acceptable mileage in miles, e.g. 50000"),
-          max_otd: P("maximum out-the-door budget in USD, e.g. 18000"),
-          target_otd: P("target out-the-door price in USD if the customer gave one"),
-          payment: P("'cash' or 'finance'"),
-          city: P("US city, e.g. San Diego"),
-          state: P("US state code or name, e.g. CA"),
-        },
-        required: [],
-      },
-    },
-  ];
-}
-
-/** 음성(비 text-only) 인테이크 에이전트 생성. submit_spec 클라이언트 툴 부착. */
+/** 음성(비 text-only) 인테이크 에이전트 생성. 툴 없음 — 완료는 사용자 Done + 전사 추출로 처리. */
 export async function provisionIntakeAgent(client: ElevenLabsClient): Promise<string> {
   const a = await client.conversationalAi.agents.create({
-    name: "Negotiator voice intake",
+    name: `Negotiator voice intake ${INTAKE_AGENT_VERSION}`,
     conversationConfig: {
       agent: {
         firstMessage: INTAKE_FIRST_MESSAGE,
         language: "en",
-        prompt: { prompt: INTAKE_PROMPT, tools: intakeClientTools() as never },
+        prompt: { prompt: INTAKE_PROMPT },
       },
     },
   });

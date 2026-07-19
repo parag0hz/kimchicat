@@ -17,7 +17,6 @@ function VoiceIntakeInner() {
   const [phase, setPhase] = useState<Phase>("idle");
   const [error, setError] = useState<string | null>(null);
   const savingRef = useRef(false);
-  const endRef = useRef<() => void>(() => {});
 
   const conversation = useConversation({
     onMessage: ({ message, source }) =>
@@ -30,40 +29,7 @@ function VoiceIntakeInner() {
       if (status === "connected") setPhase((p) => (p === "saving" || p === "done" ? p : "live"));
       if (status === "disconnected") setPhase((p) => (p === "saving" || p === "done" ? p : "idle"));
     },
-    clientTools: {
-      // 음성 에이전트가 요구사항을 다 모으면 이걸 호출한다 → 세션 생성 후 대시보드로 이동
-      submit_spec: async (params: Record<string, unknown>) => {
-        if (savingRef.current) return "Already saving.";
-        savingRef.current = true;
-        setPhase("saving");
-        try {
-          const r = await fetch("/api/intake/voice", {
-            method: "POST",
-            headers: { "content-type": "application/json" },
-            body: JSON.stringify({ fields: params }),
-          });
-          const d = await r.json();
-          if (!r.ok || !d.sessionId) {
-            savingRef.current = false;
-            setPhase("live");
-            return (
-              d.error ??
-              "Not enough yet — I still need make, model, year, budget, and city and state."
-            );
-          }
-          setPhase("done");
-          endRef.current();
-          router.push(`/session/${d.sessionId}`);
-          return "Saved. Opening the negotiation dashboard now.";
-        } catch {
-          savingRef.current = false;
-          setPhase("live");
-          return "That didn't save — let's try once more.";
-        }
-      },
-    },
   });
-  endRef.current = conversation.endSession;
 
   async function start() {
     setError(null);
@@ -89,8 +55,55 @@ function VoiceIntakeInner() {
     }
   }
 
-  function stop() {
+  // "Done" — 통화를 끝내고 대화 전사를 그대로 Claude 추출(/api/intake)로 보내
+  // job_spec을 만든 뒤 세션 대시보드로 이동한다. 완료 시점은 사용자가 통제.
+  async function finish() {
+    if (savingRef.current) return;
+    const spoken = lines;
+    if (spoken.length === 0) {
+      setError("Tell me about the car first, then tap Done.");
+      return;
+    }
+    savingRef.current = true;
+    setPhase("saving");
+    setError(null);
     conversation.endSession();
+    const transcript = spoken
+      .map((l) => `${l.source === "user" ? "Customer" : "Agent"}: ${l.text}`)
+      .join("\n");
+    try {
+      const r = await fetch("/api/intake", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ text: transcript }),
+      });
+      const d = await r.json();
+      if (r.ok && d.sessionId) {
+        setPhase("done");
+        router.push(`/session/${d.sessionId}`);
+        return;
+      }
+      savingRef.current = false;
+      setPhase("idle");
+      const miss =
+        Array.isArray(d.missing) && d.missing.length
+          ? ` Still missing: ${d.missing.join(", ")}.`
+          : "";
+      setError(
+        (d.error ?? "Couldn't build a spec from that.") +
+          miss +
+          " Tap Start talking to add detail."
+      );
+    } catch (e) {
+      savingRef.current = false;
+      setPhase("idle");
+      setError(e instanceof Error ? e.message : String(e));
+    }
+  }
+
+  function cancel() {
+    conversation.endSession();
+    savingRef.current = false;
     setPhase("idle");
   }
 
@@ -108,11 +121,13 @@ function VoiceIntakeInner() {
             Voice intake · ElevenLabs
           </div>
           <p className="muted small" style={{ margin: 0 }}>
-            {phase === "idle" && "Talk through what you want — the AI builds your job_spec."}
+            {phase === "idle" &&
+              "Talk through what you want, then tap Done — we build your job_spec from the conversation."}
             {phase === "connecting" && "Connecting to the voice agent…"}
-            {phase === "live" && (speaking ? "Agent speaking…" : "Listening…")}
-            {phase === "saving" && "Saving your requirements…"}
-            {phase === "done" && "Saved — opening your dashboard…"}
+            {phase === "live" &&
+              (speaking ? "Agent speaking…" : "Listening… tap Done when you're finished.")}
+            {phase === "saving" && "Analyzing the conversation…"}
+            {phase === "done" && "Got it — opening your dashboard…"}
             {phase === "error" && "Something went wrong."}
           </p>
         </div>
@@ -126,9 +141,14 @@ function VoiceIntakeInner() {
             {phase === "connecting" ? "Connecting…" : "🎙️ Start talking"}
           </button>
         ) : (
-          <button className="btn ghost" onClick={stop}>
-            Stop
-          </button>
+          <div className="row" style={{ gap: 8 }}>
+            <button className="btn ghost" onClick={cancel} disabled={phase === "saving"}>
+              Cancel
+            </button>
+            <button className="btn primary" onClick={finish} disabled={phase === "saving"}>
+              {phase === "saving" ? "Analyzing…" : "✓ Done — analyze"}
+            </button>
+          </div>
         )}
       </div>
 
