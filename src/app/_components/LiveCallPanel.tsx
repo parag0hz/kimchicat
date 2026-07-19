@@ -27,11 +27,16 @@ export function LiveCallPanel({ sessionId }: { sessionId: string }) {
     setError(null);
     setTurns(null);
     setMeta(null);
+    // 라이브 통화는 ~75-90s. 배포 환경의 프록시가 연결을 끊어도 버튼이 무한 대기하지
+    // 않도록 클라이언트 측에서 150s 안전 타임아웃을 건다.
+    const ac = new AbortController();
+    const timer = setTimeout(() => ac.abort(), 150_000);
     try {
       const r = await fetch(`/api/session/${sessionId}/call`, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ persona }),
+        signal: ac.signal,
       });
       const d = await r.json();
       if (!r.ok) setError(d.error ?? "Call failed");
@@ -41,8 +46,13 @@ export function LiveCallPanel({ sessionId }: { sessionId: string }) {
         router.refresh(); // 세션에 로깅된 실제 견적 반영
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      if (e instanceof DOMException && e.name === "AbortError") {
+        setError("The call took too long and was cut off. Please try again.");
+      } else {
+        setError(e instanceof Error ? e.message : String(e));
+      }
     } finally {
+      clearTimeout(timer);
       setLoading(false);
     }
   }

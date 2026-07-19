@@ -4,10 +4,13 @@
   "private": true,
   "type": "module",
   "description": "중고차 딜러 협상 음성 에이전트 — 결정론 코어 + 콜 리스트 + Next.js 대시보드",
+  "engines": {
+    "node": "20.x"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start",
+    "start": "next start -p ${PORT:-3000}",
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
