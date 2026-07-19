@@ -1,4 +1,4 @@
-import type { Condition } from "./types";
+import type { Condition, Certification } from "./types";
 
 /**
  * 버티컬 config — 도메인의 튜너블 파라미터를 한곳에 모은다.
@@ -21,6 +21,8 @@ export interface VerticalConfig {
   mileage: { default_rate_per_10k: number };
   /** 컨디션 배수 (good = 기준 1.0) */
   condition: Record<Condition, number>;
+  /** 인증 등급 프리미엄 배수 (used = 기준 1.0, cpo = 제조사 인증중고 프리미엄) */
+  certification: Record<Certification, number>;
 }
 
 /** 현재 활성 버티컬: 중고차 (문서 05 기준값) */
@@ -28,7 +30,10 @@ export const USED_CAR_CONFIG: VerticalConfig = {
   pricing: { target_otd_mult: 1.046, walk_away_mult: 1.09 },
   redflags: { below_market_ratio: 0.7, fee_flag_ratio: 0.12 },
   mileage: { default_rate_per_10k: 400 },
-  condition: { excellent: 1.03, good: 1.0, fair: 0.94 },
+  // KBB식 4단계 (Excellent > Very Good > Good > Fair)
+  condition: { excellent: 1.03, very_good: 1.015, good: 1.0, fair: 0.94 },
+  // KBB식 판매/인증 등급 — CPO(제조사 인증중고)는 보증+검사로 프리미엄
+  certification: { used: 1.0, cpo: 1.06, third_party_certified: 1.03 },
 };
 
 /** 활성 config (교체 지점) */

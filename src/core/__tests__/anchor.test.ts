@@ -3,6 +3,7 @@ import {
   computeAnchor,
   mileageAdjust,
   conditionAdjust,
+  certificationAdjust,
 } from "../anchor";
 import { BENCHMARKS } from "../benchmarks";
 import { civicSpec } from "./fixtures";
@@ -29,6 +30,27 @@ describe("conditionAdjust", () => {
   });
   it("fair = -6%", () => {
     expect(conditionAdjust(17400, "fair")).toBe(16356);
+  });
+  it("very_good = +1.5% (KBB 4단계)", () => {
+    expect(conditionAdjust(17400, "very_good")).toBe(17661);
+  });
+});
+
+describe("certificationAdjust", () => {
+  it("used = 기준값 유지 (프리미엄 없음)", () => {
+    expect(certificationAdjust(17400, "used")).toBe(17400);
+  });
+  it("cpo = +6% (제조사 인증중고 프리미엄)", () => {
+    expect(certificationAdjust(17400, "cpo")).toBe(18444);
+  });
+  it("third_party_certified = +3%", () => {
+    expect(certificationAdjust(17400, "third_party_certified")).toBe(17922);
+  });
+  it("computeAnchor: cpo면 fair가 프리미엄만큼 오름", () => {
+    const base = computeAnchor(civicSpec, BENCHMARKS);
+    const cpo = computeAnchor(civicSpec, BENCHMARKS, { certification: "cpo" });
+    expect(cpo.market.fair).toBe(Math.round(base.market.fair * 1.06));
+    expect(cpo.market.fair).toBeGreaterThan(base.market.fair);
   });
 });
 

@@ -3,7 +3,12 @@
 
 export type Payment = "cash" | "finance";
 export type TitleStatus = "clean" | "salvage" | "rebuilt" | "unknown";
-export type Condition = "fair" | "good" | "excellent";
+/** KBB식 컨디션 등급 (마모/사고 기반, good = 기준) */
+export type Condition = "fair" | "good" | "very_good" | "excellent";
+/** KBB식 판매/인증 등급 (가격 프리미엄 반영) — cpo=제조사 인증중고 */
+export type Certification = "used" | "cpo" | "third_party_certified";
+/** 정보성 연료 타입 (가격 미반영, 통화·리포트 표시용) */
+export type FuelType = "gas" | "hybrid" | "plug_in_hybrid" | "electric" | "diesel";
 
 export interface TradeIn {
   make: string;
@@ -22,6 +27,12 @@ export interface Vehicle {
   must_have?: string[];
   condition_min?: Condition;
   title?: TitleStatus;
+  /** 인증 등급 — anchor에 프리미엄 반영 (cpo 등) */
+  certification?: Certification;
+  // ── 아래는 정보성(가격 미반영) — job_spec에 담고 통화·리포트에 표시 ──
+  fuel?: FuelType;
+  doors?: number;
+  drivetrain?: string; // "fwd" | "awd" | "rwd" | "4wd"
 }
 
 /** 인테이크 산출물 — 사용자 확인 후 모든 통화에 verbatim 재사용 */

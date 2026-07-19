@@ -1,4 +1,4 @@
-import type { JobSpec, Payment, Condition, TitleStatus } from "@/core";
+import type { JobSpec, Payment, Condition, Certification, FuelType, TitleStatus } from "@/core";
 
 /** Claude가 매물/요청 텍스트에서 뽑는 원시 필드 (모르면 null) */
 export interface ExtractedFields {
@@ -13,7 +13,12 @@ export interface ExtractedFields {
   city: string | null;
   state: string | null;
   condition_min: Condition | null;
+  certification: Certification | null; // 인증 등급 (가격 반영)
   title: TitleStatus | null;
+  // ── 정보성(가격 미반영) ──
+  fuel: FuelType | null;
+  doors: number | null;
+  drivetrain: string | null;
 }
 
 const EMPTY: ExtractedFields = {
@@ -28,7 +33,11 @@ const EMPTY: ExtractedFields = {
   city: null,
   state: null,
   condition_min: null,
+  certification: null,
   title: null,
+  fuel: null,
+  doors: null,
+  drivetrain: null,
 };
 
 /** Claude 시스템 프롬프트 — 구매자 요구사항 추출 (JSON only) */
@@ -42,10 +51,15 @@ Return ONLY a JSON object with EXACTLY these keys (use null when not stated — 
   "target_otd": number|null,           // buyer's ideal/target OTD (integer USD)
   "payment": "cash"|"finance"|null,
   "city": string|null, "state": string|null,   // 2-letter state
-  "condition_min": "fair"|"good"|"excellent"|null,
-  "title": "clean"|"salvage"|"rebuilt"|"unknown"|null
+  "condition_min": "fair"|"good"|"very_good"|"excellent"|null,   // KBB condition rating
+  "certification": "used"|"cpo"|"third_party_certified"|null,    // cpo = manufacturer certified pre-owned
+  "title": "clean"|"salvage"|"rebuilt"|"unknown"|null,
+  "fuel": "gas"|"hybrid"|"plug_in_hybrid"|"electric"|"diesel"|null,
+  "doors": number|null,
+  "drivetrain": string|null            // e.g. "fwd","awd","rwd","4wd"
 }
-Normalize "52k miles" -> 52000, "$18k" -> 18000. Output JSON only, no prose, no code fences.`;
+Normalize "52k miles" -> 52000, "$18k" -> 18000. "certified pre-owned"/"CPO" -> "cpo".
+Output JSON only, no prose, no code fences.`;
 
 function toNum(v: unknown): number | null {
   if (typeof v === "number" && !Number.isNaN(v)) return Math.round(v);
@@ -94,8 +108,12 @@ export function parseFields(raw: string): ExtractedFields {
     payment: oneOf(obj.payment, ["cash", "finance"] as const),
     city: toStr(obj.city),
     state: toStr(obj.state),
-    condition_min: oneOf(obj.condition_min, ["fair", "good", "excellent"] as const),
+    condition_min: oneOf(obj.condition_min, ["fair", "good", "very_good", "excellent"] as const),
+    certification: oneOf(obj.certification, ["used", "cpo", "third_party_certified"] as const),
     title: oneOf(obj.title, ["clean", "salvage", "rebuilt", "unknown"] as const),
+    fuel: oneOf(obj.fuel, ["gas", "hybrid", "plug_in_hybrid", "electric", "diesel"] as const),
+    doors: toNum(obj.doors),
+    drivetrain: toStr(obj.drivetrain),
   };
 }
 
@@ -131,6 +149,10 @@ export function extractedToJobSpec(f: ExtractedFields, specId: string): ToSpecRe
       mileage_max: f.mileage_max ?? 60000,
       condition_min: f.condition_min ?? "good",
       title: f.title ?? "clean",
+      certification: f.certification ?? "used",
+      ...(f.fuel ? { fuel: f.fuel } : {}),
+      ...(f.doors ? { doors: f.doors } : {}),
+      ...(f.drivetrain ? { drivetrain: f.drivetrain } : {}),
     },
     budget: {
       max_otd,

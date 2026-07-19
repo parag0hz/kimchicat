@@ -32,8 +32,20 @@ function vehicleName(spec: JobSpec): string {
 
 function carLabel(spec: JobSpec): string {
   const v = spec.vehicle;
-  const mi = v.mileage_max ? ` (~${Math.round(v.mileage_max / 1000)}k miles)` : "";
-  return vehicleName(spec) + mi;
+  const certPrefix =
+    v.certification === "cpo"
+      ? "Certified Pre-Owned "
+      : v.certification === "third_party_certified"
+        ? "Third-party certified "
+        : "";
+  const details: string[] = [];
+  if (v.mileage_max) details.push(`~${Math.round(v.mileage_max / 1000)}k miles`);
+  if (v.condition_min && v.condition_min !== "good")
+    details.push(`${v.condition_min.replace(/_/g, " ")} condition`);
+  if (v.fuel && v.fuel !== "gas") details.push(v.fuel.replace(/_/g, " "));
+  if (v.drivetrain) details.push(v.drivetrain.toUpperCase());
+  const suffix = details.length ? ` (${details.join(", ")})` : "";
+  return certPrefix + vehicleName(spec) + suffix;
 }
 
 /** 확정 spec에서 buyer 프롬프트 생성 (차종·결제·버짓 주입 + friction/walk-away 지시) */

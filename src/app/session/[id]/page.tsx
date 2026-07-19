@@ -10,6 +10,13 @@ export const dynamic = "force-dynamic";
 
 const usd = (n: number) => "$" + Math.round(n).toLocaleString("en-US");
 
+const CERT_LABEL: Record<string, string> = {
+  used: "Used",
+  cpo: "Certified Pre-Owned",
+  third_party_certified: "Third-party certified",
+};
+const cap = (s: string) => s.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+
 export default function SessionPage({ params }: { params: { id: string } }) {
   const s = getSession(params.id);
 
@@ -62,12 +69,28 @@ export default function SessionPage({ params }: { params: { id: string } }) {
           k="Your target OTD"
           v={s.spec.budget.target_otd ? usd(s.spec.budget.target_otd) : "-"}
         />
+        <Cell k="Condition" v={cap(v.condition_min ?? "good")} />
+        <Cell k="Listing" v={CERT_LABEL[v.certification ?? "used"] ?? "Used"} />
         <Cell k="Payment" v={s.spec.payment === "cash" ? "Cash" : "Finance"} />
         <Cell
           k="Location"
           v={[s.spec.location.city, s.spec.location.state].filter(Boolean).join(", ") || "-"}
         />
         <Cell k="Fair value" v={usd(s.anchor.market.fair)} />
+        {(v.fuel || v.doors || v.drivetrain) && (
+          <Cell
+            k="Specs"
+            v={
+              [
+                v.fuel ? cap(v.fuel) : null,
+                v.doors ? `${v.doors}-door` : null,
+                v.drivetrain ? v.drivetrain.toUpperCase() : null,
+              ]
+                .filter(Boolean)
+                .join(" · ") || "-"
+            }
+          />
+        )}
       </div>
 
       {!confirmed || !campaign ? (

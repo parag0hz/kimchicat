@@ -139,7 +139,31 @@ function ResultView({ r }: { r: IntakeResult }) {
           k="Location"
           v={[s.location.city, s.location.state].filter(Boolean).join(", ") || "-"}
         />
-        <Cell k="Condition / Title" v={`${v.condition_min ?? "-"} / ${v.title ?? "-"}`} />
+        <Cell k="Condition" v={(v.condition_min ?? "good").replace(/_/g, " ")} />
+        <Cell
+          k="Listing"
+          v={
+            v.certification === "cpo"
+              ? "Certified Pre-Owned"
+              : v.certification === "third_party_certified"
+                ? "Third-party certified"
+                : "Used"
+          }
+        />
+        {(v.fuel || v.doors || v.drivetrain) && (
+          <Cell
+            k="Specs"
+            v={
+              [
+                v.fuel ? v.fuel.replace(/_/g, " ") : null,
+                v.doors ? `${v.doors}-door` : null,
+                v.drivetrain ? v.drivetrain.toUpperCase() : null,
+              ]
+                .filter(Boolean)
+                .join(" · ") || "-"
+            }
+          />
+        )}
         <Cell k="Status" v="Unconfirmed (needs approval)" />
       </div>
 
