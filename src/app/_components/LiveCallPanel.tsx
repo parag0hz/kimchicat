@@ -118,9 +118,15 @@ export function LiveCallPanel({ sessionId }: { sessionId: string }) {
         }
         const turn = pendingRef.current.shift()!;
         const idx = revealedRef.current++;
+        setPlayIdx(null); // 합성 중엔 하이라이트 해제 (이전 말풍선이 '말하는 중'으로 남지 않게)
         // 음성을 먼저 합성한 뒤, 재생이 시작되는 순간에 텍스트를 공개 → 텍스트·음성 싱크
         let url: string | null = null;
         if (!mutedRef.current) url = await ttsUrl(turn.role, turn.text);
+        if (url && mutedRef.current) {
+          // 합성 도중 음소거되면 이 클립은 재생하지 않음
+          URL.revokeObjectURL(url);
+          url = null;
+        }
         if (stopRef.current) {
           if (url) URL.revokeObjectURL(url);
           break;
@@ -153,6 +159,7 @@ export function LiveCallPanel({ sessionId }: { sessionId: string }) {
 
   async function run() {
     if (loading || presenting || busyRef.current) return;
+    busyRef.current = true; // 동기 재진입 가드 (빠른 더블클릭 시 통화 2개 동시 실행 방지)
     await teardown(); // 이전 통화 프레젠터/오디오 정리 (중첩 방지)
 
     stopRef.current = false;
@@ -236,6 +243,7 @@ export function LiveCallPanel({ sessionId }: { sessionId: string }) {
       streamDoneRef.current = true; // 프레젠터: 더 이상 들어올 턴 없음 → 버퍼 비면 종료
       clearTimeout(timer);
       acRef.current = null;
+      busyRef.current = false; // 프레젠터는 presenting 상태가 계속 가드
       setLoading(false);
     }
   }
