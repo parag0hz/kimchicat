@@ -1,0 +1,69 @@
+import { NextResponse } from "next/server";
+import Anthropic from "@anthropic-ai/sdk";
+import { computeAnchor, lookupBenchmark, BENCHMARKS } from "@/core";
+import { EXTRACT_SYSTEM, parseFields, extractedToJobSpec } from "@/intake";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+export async function POST(req: Request) {
+  let body: { text?: unknown };
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: "본문 파싱 실패" }, { status: 400 });
+  }
+  const text = typeof body.text === "string" ? body.text.trim() : "";
+  if (!text) {
+    return NextResponse.json({ error: "text 가 필요합니다." }, { status: 400 });
+  }
+  if (!process.env.ANTHROPIC_API_KEY) {
+    return NextResponse.json(
+      { error: "서버에 ANTHROPIC_API_KEY 가 설정되어 있지 않습니다." },
+      { status: 500 }
+    );
+  }
+
+  try {
+    const client = new Anthropic(); // ANTHROPIC_API_KEY 자동 로드 (서버 사이드)
+    const res = await client.messages.create({
+      model: "claude-opus-4-8",
+      max_tokens: 512,
+      system: EXTRACT_SYSTEM,
+      messages: [{ role: "user", content: text.slice(0, 8000) }],
+    });
+    const block = res.content.find((b) => b.type === "text") as
+      | { text: string }
+      | undefined;
+
+    const fields = parseFields(block?.text ?? "");
+    const { spec, missing } = extractedToJobSpec(
+      fields,
+      "js_" + Date.now().toString(36)
+    );
+
+    const entry =
+      spec.vehicle.make && spec.vehicle.model
+        ? lookupBenchmark(
+            BENCHMARKS,
+            spec.vehicle.make,
+            spec.vehicle.model,
+            spec.vehicle.year,
+            spec.vehicle.trim
+          )
+        : undefined;
+    const anchor = entry ? computeAnchor(spec, BENCHMARKS) : null;
+
+    return NextResponse.json({
+      fields,
+      spec,
+      missing,
+      anchor,
+      priceable: !!anchor,
+      model: res.model,
+    });
+  } catch (e: unknown) {
+    const msg = e instanceof Error ? e.message : String(e);
+    return NextResponse.json({ error: `추출 실패: ${msg}` }, { status: 500 });
+  }
+}
