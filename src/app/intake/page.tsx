@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import type { JobSpec, PricingAnchor } from "@/core";
+import { VoiceIntake } from "../_components/VoiceIntake";
 
 interface IntakeResult {
   spec: JobSpec;
@@ -56,11 +57,23 @@ export default function IntakePage() {
       </div>
       <h1 style={{ fontSize: "2rem", marginTop: 8 }}>Tell us what car you want</h1>
       <p className="lead" style={{ marginTop: 10 }}>
-        Paste a listing, an existing quote, or a plain description — Claude structures it
-        into a <strong style={{ color: "var(--ink)" }}>job_spec</strong>.
+        Speak your requirements to the voice agent — or type them — and we structure it into
+        a <strong style={{ color: "var(--ink)" }}>job_spec</strong>.
       </p>
 
-      <div className="card pad-lg" style={{ marginTop: 24 }}>
+      <div style={{ marginTop: 24 }}>
+        <VoiceIntake />
+      </div>
+
+      <div className="row" style={{ margin: "26px 0 0", alignItems: "center" }}>
+        <span className="hairline" style={{ flex: 1 }} />
+        <span className="small muted" style={{ padding: "0 12px" }}>
+          or type it
+        </span>
+        <span className="hairline" style={{ flex: 1 }} />
+      </div>
+
+      <div className="card pad-lg" style={{ marginTop: 20 }}>
         <div className="row" style={{ marginBottom: 10 }}>
           <span className="card-title" style={{ margin: 0 }}>
             Listing / request text

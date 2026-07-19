@@ -3,12 +3,18 @@
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
 ## 저장소 현재 상태 (먼저 읽을 것)
-- **스펙 문서 + 결정론 코어(TypeScript) 구현 착수 단계.**
+- **필수 5요건 관통 완료 — end-to-end 앱 동작(음성 인테이크 → 컨펌 → 라이브 통화 → 실제 견적 랭킹 리포트).**
   - 스펙: 번호순 마크다운 [01-spec.md](01-spec.md)~[07-demo-eval-build.md](07-demo-eval-build.md), 인덱스 [README.md](README.md). (대회 원본 PDF는 배포 제한으로 저장소 제외 — `.gitignore`, 로컬에만 보관.)
-  - 코드: [src/core/](src/core/) — Pricing Anchor·red-flag·OTD 정규화·**협상 엔진(`nextMove`)** 순수 함수 + Vitest 유닛테스트(문서 04/05/06 기반). LLM 없는 결정론 모듈이며 시스템의 "심장".
-  - 코드: [src/calllist/](src/calllist/) — 콜 리스트(제품 플로우 3단계). **Google Places API (New) v1**으로 지역 딜러 목록화(전화·위치·평점). I/O(fetch)와 순수 매핑/필터 분리, `fetch` 주입으로 테스트. 데모: `npm run dealers`. **실시간 조회 검증됨**(San Diego).
-  - 코드: [src/app/](src/app/) — **Next.js 대시보드**(App Router, 최소). `/dealers`가 `src/calllist`로 딜러 목록 렌더 — `GOOGLE_MAPS_API_KEY` 있으면 실시간, 없으면 `src/calllist/sample.ts` 폴백. `npm run dev` → localhost:3000.
-- **아직 없는 것**: 인테이크(Estimator)/컨펌, seller/buyer 에이전트(ElevenLabs), MCP 툴, 오케스트레이터(Caller), 세션 상태 저장, 리포트. (대시보드는 딜러 목록 페이지만 있는 최소 상태.)
+  - [src/core/](src/core/) — Pricing Anchor·red-flag·OTD 정규화·**협상 엔진(`nextMove`)** 순수 함수 + Vitest. LLM 없는 결정론 코어이자 시스템의 "심장".
+  - [src/calllist/](src/calllist/) — **Google Places API (New) v1** 딜러 콜 리스트. `npm run dealers` (San Diego 실시간 검증됨).
+  - [src/intake/](src/intake/) — `parseFields`(관대한 강제 변환)·`extractedToJobSpec`. 텍스트 인테이크는 Claude(`claude-opus-4-8`)로 추출, 음성 인테이크는 에이전트가 추출한 필드를 그대로 정규화.
+  - [src/agents/](src/agents/) — ElevenLabs Agents. `intake.ts`(음성 인테이크 에이전트 + `submit_spec` 클라이언트 툴), `relay.ts`(buyer↔seller 릴레이, MCP 툴로 견적 로깅), `campaign.ts`(`runOneLiveCall`), `prompts.ts`(buyer/seller 페르소나), `session.ts`(text-only WS 프로토콜).
+  - [src/mcp/](src/mcp/) — `handleToolCall` (log_quote/lookup_market_price/get_competing_best/flag_redflag) → 코어 + SessionStore.
+  - [src/store/](src/store/) — in-memory `SessionStore`(globalThis 싱글턴), draft→confirmed 게이트, 실제 견적 로깅.
+  - [src/app/](src/app/) — **Next.js 대시보드**. `/intake`(음성[@elevenlabs/react] + 텍스트), `/session/[id]`(컨펌 게이트 → `LiveCallPanel` 라이브 통화 실행 + `LiveResults` 실제 견적 랭킹 + 결정론 참조 시뮬), `/demo`, `/dealers`. API: `/api/voice`(서명 URL), `/api/intake`·`/api/intake/voice`, `/api/confirm`, `/api/session/[id]/call`(라이브 통화 트리거). `npm run dev` → localhost:3000.
+- **검증됨(라이브)**: 음성 인테이크 에이전트 프로비저닝 + 서명 URL, 앱에서 라이브 통화 firm $18,300→$18,117(현금 레버리지, 견적 2건 로깅), 캠페인 firm+upseller 구별 견적.
+- **남은 것/주의**: lowball 3번째 통화는 무료티어 동시성 한계로 간헐 실패(티어 업 시 해소). 음성 브라우저 마이크 대화는 헤드리스 검증 불가(서버측 서명 URL·에이전트·SDK 타입은 검증됨) — 실제 마이크 데모는 브라우저에서 확인.
+- **⚠️ Next 번들 주의**: `ws`/`@elevenlabs/elevenlabs-js`는 `next.config.mjs`의 `serverComponentsExternalPackages`로 번들 제외해야 함(안 하면 API 라우트 통화에서 `bufferUtil.mask` 크래시 → 0턴).
 - **📋 전체 빌드 플랜 → [PLAN.md](PLAN.md)** — 6단계 시스템 마스터 플랜(70 태스크·마일스톤 M0–M5·크리티컬 패스·데모 경로·리스크·열린 결정). 후속 구현은 이 순서를 따를 것. **핵심: 판단=결정론 코드/표현=에이전트, 단일 SessionStore, in-process 오케, 2-phase 통화(수집→레버리지), 오프라인 캠페인은 제출물 아님(내부 de-risk), 최소통과 게이트(D1)가 폴리시보다 우선.**
 - 모든 문서는 한국어. 도메인 식별자(`job_spec`, `otd_total`, persona 이름 등)는 영문 그대로 유지.
 

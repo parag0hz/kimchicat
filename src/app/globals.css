@@ -705,6 +705,44 @@ select:focus {
   border: 1px solid var(--line);
 }
 
+/* ---------- voice intake ---------- */
+.voice-intake {
+  border-color: rgba(57, 135, 229, 0.28);
+}
+.mic-orb {
+  width: 46px;
+  height: 46px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  font-size: 1.15rem;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  flex: 0 0 auto;
+  transition: box-shadow 0.25s, border-color 0.25s;
+}
+.mic-orb.listening {
+  border-color: rgba(57, 135, 229, 0.6);
+  box-shadow: 0 0 0 0 rgba(57, 135, 229, 0.5);
+  animation: micpulse 1.6s ease-out infinite;
+}
+.mic-orb.speaking {
+  border-color: rgba(12, 163, 12, 0.6);
+  box-shadow: 0 0 0 4px rgba(12, 163, 12, 0.18);
+}
+@keyframes micpulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(57, 135, 229, 0.45);
+  }
+  100% {
+    box-shadow: 0 0 0 14px rgba(57, 135, 229, 0);
+  }
+}
+.hairline {
+  height: 1px;
+  background: var(--line);
+}
+
 .back {
   color: var(--muted);
   font-size: 0.88rem;
