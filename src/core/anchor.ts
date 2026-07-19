@@ -1,21 +1,19 @@
 import type { JobSpec, PricingAnchor, Condition, MarketBand } from "./types";
 import { lookupBenchmark, type BenchmarkEntry } from "./benchmarks";
+import { VERTICAL } from "./config";
 
+// 아래 상수들은 버티컬 config(core/config.ts)에서 가져온다 — 값 정의는 그쪽에 분리.
 /** 기준 마일리지 대비 10k마다 감가/가산 (차종별 override 없으면 기본) */
-export const DEFAULT_MILEAGE_RATE_PER_10K = 400;
+export const DEFAULT_MILEAGE_RATE_PER_10K = VERTICAL.mileage.default_rate_per_10k;
 
 /** 컨디션 배수 (good = 기준) */
-export const CONDITION_MULTIPLIER: Record<Condition, number> = {
-  excellent: 1.03,
-  good: 1.0,
-  fair: 0.94,
-};
+export const CONDITION_MULTIPLIER: Record<Condition, number> = VERTICAL.condition;
 
-/** 상수 (문서 05) */
-export const TARGET_OTD_MULT = 1.046; // 세금/등록 등 최소 가산 근사
-export const WALK_AWAY_MULT = 1.09;
-export const RED_FLAG_LOW_MULT = 0.7; // 30%↓
-export const FEE_FLAG_RATIO = 0.12;
+/** 상수 (문서 05 — core/config.ts의 버티컬 config에서 파생) */
+export const TARGET_OTD_MULT = VERTICAL.pricing.target_otd_mult;
+export const WALK_AWAY_MULT = VERTICAL.pricing.walk_away_mult;
+export const RED_FLAG_LOW_MULT = VERTICAL.redflags.below_market_ratio;
+export const FEE_FLAG_RATIO = VERTICAL.redflags.fee_flag_ratio;
 
 /**
  * 마일리지 보정 델타. 기준보다 많이 달렸으면 음수(감가), 적으면 양수(가산).
