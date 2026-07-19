@@ -721,24 +721,43 @@ select:focus {
   gap: 8px;
 }
 .parrow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 11px 14px;
   border-radius: 10px;
   background: var(--surface-2);
   border: 1px solid var(--line);
   border-left: 2px solid var(--line);
+  overflow: hidden;
+}
+.parrow > summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 14px;
+  cursor: pointer;
+  list-style: none;
+}
+.parrow > summary::-webkit-details-marker {
+  display: none;
+}
+.parrow > summary::before {
+  content: "▸";
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+.parrow[open] > summary::before {
+  content: "▾";
 }
 .parrow .lbl {
   font-weight: 650;
   font-size: 0.9rem;
+  flex: 1;
 }
 .parrow .st {
   font-size: 0.82rem;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
+}
+.parrow .chat {
+  padding: 0 14px 14px;
 }
 .parrow.calling {
   border-left-color: var(--brand, #3987e5);

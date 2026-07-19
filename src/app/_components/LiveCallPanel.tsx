@@ -8,12 +8,12 @@ interface Turn {
   text: string;
 }
 
-// 병렬 통화 진행 보드 한 줄
+// 병렬 통화 진행 보드 한 줄 (클릭하면 대화 펼침)
 interface ParState {
   key: string;
   label: string;
   state: "calling" | "done" | "error";
-  turns: number;
+  lines: Turn[];
   seller?: string;
 }
 
@@ -290,7 +290,7 @@ export function LiveCallPanel({ sessionId }: { sessionId: string }) {
     setMeta(null);
     setPlayIdx(null);
     setTurns(null); // 병렬은 단일 전사 안 씀
-    setPar(PERSONAS.map((p) => ({ key: p.key, label: p.label, state: "calling", turns: 0 })));
+    setPar(PERSONAS.map((p) => ({ key: p.key, label: p.label, state: "calling", lines: [] })));
 
     const patch = (i: number, fn: (s: ParState) => ParState) =>
       setPar((prev) => (prev ? prev.map((s, j) => (j === i ? fn(s) : s)) : prev));
@@ -303,14 +303,13 @@ export function LiveCallPanel({ sessionId }: { sessionId: string }) {
     const oneCall = (i: number) => {
       const p = PERSONAS[i]!;
       turnsOf[i] = 0;
-      patch(i, (s) => ({ ...s, state: "calling", turns: 0 }));
+      patch(i, (s) => ({ ...s, state: "calling", lines: [] }));
       return streamCall(
         p.key,
         {
-          onTurn: () => {
-            const n = (turnsOf[i] ?? 0) + 1;
-            turnsOf[i] = n;
-            patch(i, (s) => ({ ...s, turns: n }));
+          onTurn: (role, text) => {
+            turnsOf[i] = (turnsOf[i] ?? 0) + 1;
+            patch(i, (s) => ({ ...s, lines: [...s.lines, { role, text }] }));
           },
           onDone: (d) => patch(i, (s) => ({ ...s, seller: d.sellerLabel })),
           onError: () => {},
@@ -465,16 +464,34 @@ export function LiveCallPanel({ sessionId }: { sessionId: string }) {
       {par && (
         <div className="parboard">
           {par.map((s) => (
-            <div key={s.key} className={`parrow ${s.state}`}>
-              <span className="lbl">{s.seller ?? s.label}</span>
-              <span className="st">
-                {s.state === "calling"
-                  ? `negotiating… ${s.turns} turns`
-                  : s.state === "done"
-                    ? "✓ quote logged"
-                    : "✗ no quote"}
-              </span>
-            </div>
+            <details key={s.key} className={`parrow ${s.state}`}>
+              <summary>
+                <span className="lbl">{s.seller ?? s.label}</span>
+                <span className="st">
+                  {s.state === "calling"
+                    ? `negotiating… ${s.lines.length} turns`
+                    : s.state === "done"
+                      ? `✓ ${s.lines.length} turns · quote logged`
+                      : "✗ no quote"}
+                </span>
+              </summary>
+              {s.lines.length > 0 ? (
+                <div className="chat" style={{ marginTop: 10 }}>
+                  {s.lines.map((t, i) => (
+                    <div key={i} className={`bubble ${t.role}`}>
+                      <span className="who">
+                        {t.role === "buyer" ? "Buyer AI" : s.seller ?? s.label}
+                      </span>
+                      <span className="txt">{t.text}</span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="muted small" style={{ marginTop: 8 }}>
+                  Connecting…
+                </p>
+              )}
+            </details>
           ))}
         </div>
       )}
