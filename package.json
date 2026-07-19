@@ -15,7 +15,8 @@
     "simulate": "tsx scripts/simulate.ts",
     "keycheck": "node --env-file=.env --import tsx scripts/keycheck.ts",
     "agents:smoke": "node --env-file=.env --import tsx scripts/agents-smoke.ts",
-    "relay:smoke": "node --env-file=.env --import tsx scripts/relay-smoke.ts"
+    "relay:smoke": "node --env-file=.env --import tsx scripts/relay-smoke.ts",
+    "campaign:live": "node --env-file=.env --import tsx scripts/campaign-live.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.112.3",
