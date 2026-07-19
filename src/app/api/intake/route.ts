@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
 import { computeAnchor, lookupBenchmark, BENCHMARKS } from "@/core";
 import { EXTRACT_SYSTEM, parseFields, extractedToJobSpec } from "@/intake";
+import { createSession } from "@/store";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -54,12 +55,17 @@ export async function POST(req: Request) {
         : undefined;
     const anchor = entry ? computeAnchor(spec, BENCHMARKS) : null;
 
+    // 가격 산정 가능하고 필수 필드가 완비되면 draft 세션 생성 → 컨펌 게이트로 이어짐
+    const sessionId =
+      anchor && missing.length === 0 ? createSession(spec, anchor).id : null;
+
     return NextResponse.json({
       fields,
       spec,
       missing,
       anchor,
       priceable: !!anchor,
+      sessionId,
       model: res.model,
     });
   } catch (e: unknown) {

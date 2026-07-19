@@ -9,6 +9,7 @@ interface IntakeResult {
   missing: string[];
   anchor: PricingAnchor | null;
   priceable: boolean;
+  sessionId?: string | null;
   model?: string;
 }
 
@@ -145,9 +146,15 @@ function ResultView({ r }: { r: IntakeResult }) {
         <Link href="/dealers" className="btn ghost">
           View dealer list
         </Link>
-        <Link href="/demo" className="btn primary">
-          See the negotiation demo →
-        </Link>
+        {r.sessionId ? (
+          <Link href={`/session/${r.sessionId}`} className="btn primary">
+            Continue → confirm &amp; negotiate →
+          </Link>
+        ) : (
+          <Link href="/demo" className="btn primary">
+            See the negotiation demo →
+          </Link>
+        )}
       </div>
     </>
   );
