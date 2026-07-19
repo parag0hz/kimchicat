@@ -39,6 +39,8 @@ export interface LogQuoteParams {
   vehicle_price?: unknown;
   doc_fee?: unknown;
   add_ons?: { name?: string; price?: unknown }[];
+  /** 에이전트 편의: 강제옵션/애드온 합계 (배열 대신 단일 숫자) */
+  addons_total?: unknown;
   warranty?: unknown;
   taxes_est?: unknown;
   other_fees?: unknown;
@@ -51,13 +53,19 @@ export function logQuote(sessionId: string, p: LogQuoteParams): ToolOutput {
   const s = getSession(sessionId);
   if (!s) return err("session not found");
 
+  const addOns = (p.add_ons ?? []).map((a) => ({
+    name: String(a?.name ?? "add_on"),
+    price: num(a?.price),
+  }));
+  const addonsTotal = num(p.addons_total);
+  if (addOns.length === 0 && addonsTotal > 0) {
+    addOns.push({ name: "add_ons", price: addonsTotal });
+  }
+
   const line_items: LineItems = {
     vehicle_price: num(p.vehicle_price),
     doc_fee: num(p.doc_fee),
-    add_ons: (p.add_ons ?? []).map((a) => ({
-      name: String(a?.name ?? "add_on"),
-      price: num(a?.price),
-    })),
+    add_ons: addOns,
     warranty: num(p.warranty),
     taxes_est: num(p.taxes_est),
     other_fees: num(p.other_fees),
