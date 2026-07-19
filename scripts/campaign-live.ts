@@ -16,7 +16,7 @@ import {
   provisionSeller,
   deleteAgents,
   runRelay,
-  SELLER_PERSONAS,
+  buildSellerPersonas,
 } from "../src/agents/index";
 
 const KEY = process.env.ELEVENLABS_API_KEY;
@@ -34,9 +34,10 @@ async function main() {
   logQuote(sid, { seller_id: "private_seller", vehicle_price: 16400, taxes_est: 1200, call_outcome: "quote" });
 
   console.log("→ provisioning buyer + 3 sellers…");
-  const buyerId = await provisionBuyer(client);
+  const buyerId = await provisionBuyer(client, DEMO_SPEC);
+  const personas = buildSellerPersonas(DEMO_SPEC, anchor);
   const sellers = await Promise.all(
-    SELLER_PERSONAS.map(async (p) => ({ persona: p, id: await provisionSeller(client, p) }))
+    personas.map(async (p) => ({ persona: p, id: await provisionSeller(client, p) }))
   );
   const allAgentIds = [buyerId, ...sellers.map((s) => s.id)];
   console.log(`✓ buyer + ${sellers.length} sellers ready\n`);

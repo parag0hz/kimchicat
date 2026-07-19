@@ -1,22 +1,26 @@
 import type { ElevenLabsClient } from "@elevenlabs/elevenlabs-js";
+import type { JobSpec } from "@/core";
 import { handleToolCall } from "@/mcp";
 import { openConversation, type Conversation } from "./session";
 import {
-  BUYER_PROMPT,
+  buildBuyerPrompt,
+  buildBuyerFirstMessage,
   buyerClientTools,
-  buyerFirstMessage,
   type SellerPersona,
 } from "./prompts";
 
-/** buyer 에이전트 생성 (MCP client tools 부착) */
-export async function provisionBuyer(client: ElevenLabsClient): Promise<string> {
+/** buyer 에이전트 생성 (확정 spec 주입 + MCP client tools 부착) */
+export async function provisionBuyer(
+  client: ElevenLabsClient,
+  spec: JobSpec
+): Promise<string> {
   const a = await client.conversationalAi.agents.create({
     name: "Negotiator buyer",
     conversationConfig: {
       agent: {
-        firstMessage: buyerFirstMessage(),
+        firstMessage: buildBuyerFirstMessage(spec),
         language: "en",
-        prompt: { prompt: BUYER_PROMPT, tools: buyerClientTools() as never },
+        prompt: { prompt: buildBuyerPrompt(spec), tools: buyerClientTools() as never },
       },
     },
   });
