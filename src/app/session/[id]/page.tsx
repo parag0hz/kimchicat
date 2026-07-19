@@ -82,7 +82,9 @@ export default function SessionPage({ params }: { params: { id: string } }) {
       ) : (
         <>
           <LiveCallPanel sessionId={s.id} />
-          {s.quotes.length > 0 && <LiveResults quotes={s.quotes} anchor={s.anchor} />}
+          {s.quotes.length > 0 && (
+            <LiveResults quotes={s.quotes} anchor={s.anchor} calls={s.calls} />
+          )}
           <div style={{ marginTop: 28 }}>
             <div className="card-title" style={{ marginBottom: 0 }}>
               Deterministic simulation (offline · all 4 sellers)

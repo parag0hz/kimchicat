@@ -1,6 +1,7 @@
 import type { ElevenLabsClient } from "@elevenlabs/elevenlabs-js";
 import type { JobSpec } from "@/core";
 import { handleToolCall } from "@/mcp";
+import { saveCall } from "@/store";
 import { openConversation, type Conversation } from "./session";
 import {
   buildBuyerPrompt,
@@ -103,6 +104,13 @@ export function runRelay(opts: RunRelayOptions): Promise<RelayResult> {
       clearTimeout(sellerGate);
       buyer?.close();
       seller.close();
+      // 전사 영속화 (리로드에도 유지, 리포트 근거) — seller_id는 로깅된 견적과 동일 slug
+      saveCall(opts.sessionId, {
+        seller_id: sellerSlug,
+        label: opts.sellerLabel,
+        turns: transcript,
+        outcome,
+      });
       resolve({ sellerLabel: opts.sellerLabel, transcript, turns, outcome });
     };
     const timer = setTimeout(finish, TIMEOUT);

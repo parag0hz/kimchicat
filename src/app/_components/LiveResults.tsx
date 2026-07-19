@@ -1,4 +1,5 @@
 import type { Quote, PricingAnchor } from "@/core";
+import type { CallRecord } from "@/store";
 
 const usd = (n: number) => "$" + Math.round(n).toLocaleString("en-US");
 
@@ -61,9 +62,11 @@ function rankRealQuotes(quotes: Quote[]): SellerResult[] {
 export function LiveResults({
   quotes,
   anchor,
+  calls = [],
 }: {
   quotes: Quote[];
   anchor: PricingAnchor;
+  calls?: CallRecord[];
 }) {
   const rows = rankRealQuotes(quotes);
   if (rows.length === 0) return null;
@@ -196,6 +199,36 @@ export function LiveResults({
           </p>
         )}
       </div>
+
+      {calls.length > 0 && (
+        <div className="card pad-lg" style={{ marginTop: 16 }}>
+          <div className="card-title">Call evidence · source transcripts</div>
+          <p className="muted small" style={{ marginTop: -4, marginBottom: 12 }}>
+            Every ranked quote links to the transcript of the live call it came from — no
+            number without a source.
+          </p>
+          {rows.map((r) => {
+            const call = calls.find((c) => c.seller_id === r.sellerId);
+            if (!call) return null;
+            return (
+              <details key={r.sellerId} className="evidence">
+                <summary>
+                  {r.label} · quote {r.final.quote_id} · {usd(r.final.otd_total)} OTD ·{" "}
+                  {call.turns.length} turns
+                </summary>
+                <div className="chat" style={{ marginTop: 10, marginBottom: 6 }}>
+                  {call.turns.map((t, i) => (
+                    <div key={i} className={`bubble ${t.role}`}>
+                      <span className="who">{t.role === "buyer" ? "Buyer AI" : r.label}</span>
+                      <span className="txt">{t.text}</span>
+                    </div>
+                  ))}
+                </div>
+              </details>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }

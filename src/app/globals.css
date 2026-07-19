@@ -760,6 +760,28 @@ select:focus {
   background: var(--line);
 }
 
+/* ---------- call evidence (details/summary) ---------- */
+.evidence {
+  border-top: 1px solid var(--line);
+  padding: 10px 0;
+}
+.evidence summary {
+  cursor: pointer;
+  font-size: 0.86rem;
+  color: var(--ink);
+  list-style: none;
+}
+.evidence summary::-webkit-details-marker {
+  display: none;
+}
+.evidence summary::before {
+  content: "▸ ";
+  color: var(--muted);
+}
+.evidence[open] summary::before {
+  content: "▾ ";
+}
+
 .back {
   color: var(--muted);
   font-size: 0.88rem;

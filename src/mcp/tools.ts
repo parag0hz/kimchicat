@@ -71,14 +71,17 @@ export function logQuote(sessionId: string, p: LogQuoteParams): ToolOutput {
     other_fees: num(p.other_fees),
   };
 
+  const seller_id = p.seller_id ?? slug(p.seller_name ?? "dealer");
   const quote: Quote = {
     quote_id: "q_" + (getQuotes(sessionId).length + 1),
-    seller_id: p.seller_id ?? slug(p.seller_name ?? "dealer"),
+    seller_id,
     spec_id: s.spec.spec_id,
     line_items,
     otd_total: 0,
     estimate_type: p.estimate_type ?? "firm",
     call_outcome: p.call_outcome ?? "quote",
+    // 출처 추적: 이 견적이 나온 통화 전사(saveCall이 같은 seller_id로 저장)를 가리킴
+    evidence: { transcript_ref: seller_id },
   };
   const normalized = normalizeQuote(quote, s.anchor, s.spec);
   addQuote(sessionId, normalized);
