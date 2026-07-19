@@ -13,13 +13,17 @@
     "typecheck": "tsc --noEmit",
     "dealers": "node --env-file=.env --import tsx scripts/dealers.ts",
     "simulate": "tsx scripts/simulate.ts",
-    "keycheck": "node --env-file=.env --import tsx scripts/keycheck.ts"
+    "keycheck": "node --env-file=.env --import tsx scripts/keycheck.ts",
+    "agents:smoke": "node --env-file=.env --import tsx scripts/agents-smoke.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.112.3",
+    "@elevenlabs/elevenlabs-js": "^2.58.0",
+    "@types/ws": "^8.18.1",
     "next": "^14.2.15",
     "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "react-dom": "^18.3.1",
+    "ws": "^8.21.1"
   },
   "devDependencies": {
     "@types/node": "^20.12.0",
