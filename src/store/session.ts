@@ -1,9 +1,9 @@
-import type { JobSpec, PricingAnchor } from "@/core";
+import type { JobSpec, PricingAnchor, Quote } from "@/core";
 
 export type SessionStatus = "draft" | "confirmed";
 
 /**
- * 세션 = 인테이크 산출물(job_spec) + Pricing Anchor + 확정 상태.
+ * 세션 = 인테이크 산출물(job_spec) + Pricing Anchor + 확정 상태 + 수집 견적.
  * 확정(confirmed) 전에는 통화/협상이 잠긴다 (컨펌 게이트).
  */
 export interface Session {
@@ -11,6 +11,7 @@ export interface Session {
   status: SessionStatus;
   spec: JobSpec;
   anchor: PricingAnchor;
+  quotes: Quote[]; // 통화 중 MCP 툴 log_quote로 누적
   created_at: string;
 }
 
@@ -34,6 +35,7 @@ export function createSession(spec: JobSpec, anchor: PricingAnchor): Session {
     status: "draft",
     spec,
     anchor,
+    quotes: [],
     created_at: new Date().toISOString(),
   };
   sessions.set(s.id, s);
@@ -42,6 +44,16 @@ export function createSession(spec: JobSpec, anchor: PricingAnchor): Session {
 
 export function getSession(id: string): Session | undefined {
   return sessions.get(id);
+}
+
+/** 통화 중 수집한 견적 누적 (MCP log_quote) */
+export function addQuote(id: string, quote: Quote): void {
+  const s = sessions.get(id);
+  if (s) s.quotes.push(quote);
+}
+
+export function getQuotes(id: string): Quote[] {
+  return sessions.get(id)?.quotes ?? [];
 }
 
 /** 컨펌 게이트 통과 — 이후 협상/통화 허용, job_spec에 confirmed_by_user 표시 */
