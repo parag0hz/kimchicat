@@ -9,6 +9,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
   - 코드: [src/calllist/](src/calllist/) — 콜 리스트(제품 플로우 3단계). **Google Places API (New) v1**으로 지역 딜러 목록화(전화·위치·평점). I/O(fetch)와 순수 매핑/필터 분리, `fetch` 주입으로 테스트. 데모: `npm run dealers`. **실시간 조회 검증됨**(San Diego).
   - 코드: [src/app/](src/app/) — **Next.js 대시보드**(App Router, 최소). `/dealers`가 `src/calllist`로 딜러 목록 렌더 — `GOOGLE_MAPS_API_KEY` 있으면 실시간, 없으면 `src/calllist/sample.ts` 폴백. `npm run dev` → localhost:3000.
 - **아직 없는 것**: 인테이크(Estimator)/컨펌, seller/buyer 에이전트(ElevenLabs), MCP 툴, 오케스트레이터(Caller), 세션 상태 저장, 리포트. (대시보드는 딜러 목록 페이지만 있는 최소 상태.)
+- **📋 전체 빌드 플랜 → [PLAN.md](PLAN.md)** — 6단계 시스템 마스터 플랜(70 태스크·마일스톤 M0–M5·크리티컬 패스·데모 경로·리스크·열린 결정). 후속 구현은 이 순서를 따를 것. **핵심: 판단=결정론 코드/표현=에이전트, 단일 SessionStore, in-process 오케, 2-phase 통화(수집→레버리지), 오프라인 캠페인은 제출물 아님(내부 de-risk), 최소통과 게이트(D1)가 폴리시보다 우선.**
 - 모든 문서는 한국어. 도메인 식별자(`job_spec`, `otd_total`, persona 이름 등)는 영문 그대로 유지.
 
 ## 명령어 / 개발 환경
