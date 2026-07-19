@@ -61,12 +61,12 @@ async function main() {
       let res = await call(s);
       if (getQuotes(sid).length === before) {
         console.log("  (견적 미로깅 — 재시도)");
-        await sleep(4000);
+        await sleep(6000);
         res = await call(s);
       }
       const logged = getQuotes(sid).length - before;
       console.log(`  — ${res.outcome}, ${res.turns} turns, ${logged} quote(s) logged —`);
-      await sleep(5000); // 세션 정리 여유 (동시성)
+      await sleep(8000); // 세션 정리 여유 (동시성)
     }
   } finally {
     await deleteAgents(client, allAgentIds);

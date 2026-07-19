@@ -3,6 +3,8 @@ import { getSession } from "@/store";
 import { runCampaign } from "@/seller";
 import { NegotiationReport } from "../../_components/NegotiationReport";
 import { ConfirmButton } from "../../_components/ConfirmButton";
+import { LiveCallPanel } from "../../_components/LiveCallPanel";
+import { LiveResults } from "../../_components/LiveResults";
 
 export const dynamic = "force-dynamic";
 
@@ -56,7 +58,10 @@ export default function SessionPage({ params }: { params: { id: string } }) {
       <div className="speclist" style={{ marginTop: 20 }}>
         <Cell k="Max mileage" v={v.mileage_max ? v.mileage_max.toLocaleString() + " mi" : "-"} />
         <Cell k="Budget (max OTD)" v={s.spec.budget.max_otd ? usd(s.spec.budget.max_otd) : "-"} />
-        <Cell k="Target OTD" v={s.spec.budget.target_otd ? usd(s.spec.budget.target_otd) : "-"} />
+        <Cell
+          k="Your target OTD"
+          v={s.spec.budget.target_otd ? usd(s.spec.budget.target_otd) : "-"}
+        />
         <Cell k="Payment" v={s.spec.payment === "cash" ? "Cash" : "Finance"} />
         <Cell
           k="Location"
@@ -75,7 +80,20 @@ export default function SessionPage({ params }: { params: { id: string } }) {
           <ConfirmButton id={s.id} />
         </div>
       ) : (
-        <NegotiationReport anchor={s.anchor} rows={campaign.rows} />
+        <>
+          <LiveCallPanel sessionId={s.id} />
+          {s.quotes.length > 0 && <LiveResults quotes={s.quotes} anchor={s.anchor} />}
+          <div style={{ marginTop: 28 }}>
+            <div className="card-title" style={{ marginBottom: 0 }}>
+              Deterministic simulation (offline · all 4 sellers)
+            </div>
+            <p className="muted small" style={{ marginTop: 4 }}>
+              Reference model — shows the ranking logic across every seller archetype without
+              spending live call credits.
+            </p>
+          </div>
+          <NegotiationReport anchor={s.anchor} rows={campaign.rows} />
+        </>
       )}
     </main>
   );

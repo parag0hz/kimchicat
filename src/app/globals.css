@@ -655,6 +655,56 @@ input:focus {
   margin-top: 2px;
 }
 
+/* ---------- select ---------- */
+select {
+  background: var(--surface-2);
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-sm);
+  color: var(--ink);
+  padding: 10px 12px;
+  font-family: inherit;
+  font-size: 0.92rem;
+  cursor: pointer;
+}
+select:focus {
+  outline: none;
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px var(--brand-soft);
+}
+
+/* ---------- live call transcript ---------- */
+.chat {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.bubble {
+  max-width: 80%;
+  padding: 10px 13px;
+  border-radius: 12px;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+.bubble .who {
+  display: block;
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  opacity: 0.65;
+  margin-bottom: 3px;
+}
+.bubble.buyer {
+  align-self: flex-end;
+  background: var(--brand-soft);
+  border: 1px solid rgba(57, 135, 229, 0.3);
+}
+.bubble.seller {
+  align-self: flex-start;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+}
+
 .back {
   color: var(--muted);
   font-size: 0.88rem;

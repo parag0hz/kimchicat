@@ -1,6 +1,6 @@
 import type { ElevenLabsClient } from "@elevenlabs/elevenlabs-js";
 import { handleToolCall } from "@/mcp";
-import { openConversation } from "./session";
+import { openConversation, type Conversation } from "./session";
 import {
   BUYER_PROMPT,
   buyerClientTools,
@@ -88,15 +88,16 @@ export function runRelay(opts: RunRelayOptions): Promise<RelayResult> {
     const transcript: RelayTurn[] = [];
     let turns = 0;
     let sellerReady = false;
-    const pending: string[] = [];
     let done = false;
     let outcome: RelayResult["outcome"] = "callback";
+    let buyer: Conversation | undefined;
 
     const finish = () => {
       if (done) return;
       done = true;
       clearTimeout(timer);
-      buyer.close();
+      clearTimeout(sellerGate);
+      buyer?.close();
       seller.close();
       resolve({ sellerLabel: opts.sellerLabel, transcript, turns, outcome });
     };
@@ -107,46 +108,53 @@ export function runRelay(opts: RunRelayOptions): Promise<RelayResult> {
       opts.onTurn?.(t);
     };
 
-    const buyer = openConversation(opts.buyerAgentId, opts.apiKey, {
-      onAgentText: (t) => {
-        if (!t.trim()) return;
-        turns++;
-        record({ role: "buyer", text: t });
-        if (turns >= MAX) return finish();
-        if (turns > 4 && /\b(follow up|confirm with|we'll take it|deal|great, thank)\b/i.test(t)) {
-          outcome = "closed";
-          setTimeout(finish, 1200);
-        }
-        if (sellerReady) seller.sendUser(t);
-        else pending.push(t);
-      },
-      onToolCall: (c) => {
-        // 통화별 seller 신원을 주입 (에이전트가 seller_name을 빠뜨려도 견적이 안 섞이게)
-        let params = c.parameters;
-        if (c.toolName === "log_quote") params = { ...c.parameters, seller_id: sellerSlug };
-        else if (c.toolName === "get_competing_best")
-          params = { ...c.parameters, exclude_seller_id: sellerSlug };
-
-        const out = handleToolCall(opts.sessionId, c.toolName, params);
-        opts.onTool?.(`${c.toolName} → ${out.result}`);
-        if (c.expectsResponse) buyer.sendToolResult(c.toolCallId, out.result, out.isError);
-      },
-      onError: (m) => opts.onTool?.(`[buyer err] ${m}`),
-    });
-
+    // seller 세션을 먼저 연결하고, 준비되면 buyer를 연다 (동시 open 레이스 제거).
     const seller = openConversation(opts.sellerAgentId, opts.apiKey, {
       onReady: () => {
         sellerReady = true;
-        for (const m of pending.splice(0)) seller.sendUser(m);
+        openBuyer();
       },
       onAgentText: (t) => {
         if (!t.trim()) return;
         turns++;
         record({ role: "seller", text: t });
         if (turns >= MAX) return finish();
-        buyer.sendUser(t);
+        buyer?.sendUser(t);
       },
       onError: (m) => opts.onTool?.(`[seller err] ${m}`),
     });
+
+    // seller가 제때 준비 안 되면 실패 처리 (campaign 재시도가 새로 붙음)
+    const sellerGate = setTimeout(() => {
+      if (!sellerReady) finish();
+    }, 20000);
+
+    function openBuyer() {
+      buyer = openConversation(opts.buyerAgentId, opts.apiKey, {
+        onAgentText: (t) => {
+          if (!t.trim()) return;
+          turns++;
+          record({ role: "buyer", text: t });
+          if (turns >= MAX) return finish();
+          if (turns > 4 && /\b(follow up|confirm with|we'll take it|deal|great, thank)\b/i.test(t)) {
+            outcome = "closed";
+            setTimeout(finish, 1200);
+          }
+          seller.sendUser(t);
+        },
+        onToolCall: (c) => {
+          // 통화별 seller 신원 주입 (에이전트가 seller_name을 빠뜨려도 견적이 안 섞이게)
+          let params = c.parameters;
+          if (c.toolName === "log_quote") params = { ...c.parameters, seller_id: sellerSlug };
+          else if (c.toolName === "get_competing_best")
+            params = { ...c.parameters, exclude_seller_id: sellerSlug };
+
+          const out = handleToolCall(opts.sessionId, c.toolName, params);
+          opts.onTool?.(`${c.toolName} → ${out.result}`);
+          if (c.expectsResponse) buyer?.sendToolResult(c.toolCallId, out.result, out.isError);
+        },
+        onError: (m) => opts.onTool?.(`[buyer err] ${m}`),
+      });
+    }
   });
 }

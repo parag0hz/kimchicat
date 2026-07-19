@@ -88,7 +88,7 @@ export function NegotiationReport({
             <span
               style={{ width: 10, height: 12, borderLeft: "2px solid rgba(12,163,12,0.7)" }}
             />{" "}
-            Target OTD ({usd(anchor.target_otd)})
+            Engine target ({usd(anchor.target_otd)})
           </span>
         </div>
         <div className="cmp">
