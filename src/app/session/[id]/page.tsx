@@ -97,8 +97,8 @@ export default function SessionPage({ params }: { params: { id: string } }) {
         <div className="card pad-lg" style={{ marginTop: 22 }}>
           <h3>Ready to negotiate?</h3>
           <p className="muted small" style={{ marginTop: 8, marginBottom: 16 }}>
-            Confirming locks this spec and runs a 4-seller negotiation against your market
-            anchor. No calls happen until you confirm.
+            Confirming locks this spec — it&apos;s then reused verbatim on every dealer call.
+            No dealer is called until you confirm.
           </p>
           <ConfirmButton id={s.id} />
         </div>
@@ -106,18 +106,21 @@ export default function SessionPage({ params }: { params: { id: string } }) {
         <>
           <LiveCallPanel sessionId={s.id} />
           {s.quotes.length > 0 && (
-            <LiveResults quotes={s.quotes} anchor={s.anchor} calls={s.calls} />
+            <>
+              <LiveResults quotes={s.quotes} anchor={s.anchor} calls={s.calls} />
+              <details className="evidence" style={{ marginTop: 26 }}>
+                <summary>
+                  Deterministic forecast — how our engine predicted all 4 sellers
+                </summary>
+                <p className="muted small" style={{ marginTop: 8 }}>
+                  Computed offline from the market anchor by the <code>nextMove</code> engine +
+                  seller presets — <strong style={{ color: "var(--ink)" }}>not a live call</strong>,
+                  a reference to compare against the live quotes above.
+                </p>
+                <NegotiationReport anchor={s.anchor} rows={campaign.rows} />
+              </details>
+            </>
           )}
-          <div style={{ marginTop: 28 }}>
-            <div className="card-title" style={{ marginBottom: 0 }}>
-              Deterministic simulation (offline · all 4 sellers)
-            </div>
-            <p className="muted small" style={{ marginTop: 4 }}>
-              Reference model — shows the ranking logic across every seller archetype without
-              spending live call credits.
-            </p>
-          </div>
-          <NegotiationReport anchor={s.anchor} rows={campaign.rows} />
         </>
       )}
     </main>
