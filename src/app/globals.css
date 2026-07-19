@@ -704,6 +704,23 @@ select:focus {
   background: var(--surface-2);
   border: 1px solid var(--line);
 }
+.bubble.active {
+  outline: 2px solid var(--brand, #3987e5);
+  outline-offset: 1px;
+  box-shadow: 0 0 0 4px rgba(57, 135, 229, 0.14);
+}
+.speaking-dot {
+  animation: blink 1s ease-in-out infinite;
+}
+@keyframes blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.2;
+  }
+}
 
 /* ---------- voice intake ---------- */
 .voice-intake {
