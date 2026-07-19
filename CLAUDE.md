@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 저장소 현재 상태 (먼저 읽을 것)
 - **필수 5요건 관통 완료 — end-to-end 앱 동작(음성 인테이크 → 컨펌 → 라이브 통화 → 실제 견적 랭킹 리포트).**
-  - 스펙: 번호순 마크다운 [01-spec.md](01-spec.md)~[07-demo-eval-build.md](07-demo-eval-build.md), 인덱스 [README.md](README.md). (대회 원본 PDF는 배포 제한으로 저장소 제외 — `.gitignore`, 로컬에만 보관.)
+  - 스펙: 번호순 마크다운 [01-spec.md](docs/01-spec.md)~[07-demo-eval-build.md](docs/07-demo-eval-build.md), 인덱스 [README.md](README.md). (대회 원본 PDF는 배포 제한으로 저장소 제외 — `.gitignore`, 로컬에만 보관.)
   - [src/core/](src/core/) — Pricing Anchor·red-flag·OTD 정규화·**협상 엔진(`nextMove`)** 순수 함수 + Vitest. LLM 없는 결정론 코어이자 시스템의 "심장".
   - [src/calllist/](src/calllist/) — **Google Places API (New) v1** 딜러 콜 리스트. `npm run dealers` (San Diego 실시간 검증됨).
   - [src/intake/](src/intake/) — `parseFields`(관대한 강제 변환)·`extractedToJobSpec`. 텍스트 인테이크는 Claude(`claude-opus-4-8`)로 추출, 음성 인테이크는 에이전트가 추출한 필드를 그대로 정규화.
@@ -15,7 +15,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - **검증됨(라이브)**: 음성 인테이크 에이전트 프로비저닝 + 서명 URL, 앱에서 라이브 통화 firm $18,300→$18,117(현금 레버리지, 견적 2건 로깅), 캠페인 firm+upseller 구별 견적.
 - **남은 것/주의**: lowball 3번째 통화는 무료티어 동시성 한계로 간헐 실패(티어 업 시 해소). 음성 브라우저 마이크 대화는 헤드리스 검증 불가(서버측 서명 URL·에이전트·SDK 타입은 검증됨) — 실제 마이크 데모는 브라우저에서 확인.
 - **⚠️ Next 번들 주의**: `ws`/`@elevenlabs/elevenlabs-js`는 `next.config.mjs`의 `serverComponentsExternalPackages`로 번들 제외해야 함(안 하면 API 라우트 통화에서 `bufferUtil.mask` 크래시 → 0턴).
-- **📋 전체 빌드 플랜 → [PLAN.md](PLAN.md)** — 6단계 시스템 마스터 플랜(70 태스크·마일스톤 M0–M5·크리티컬 패스·데모 경로·리스크·열린 결정). 후속 구현은 이 순서를 따를 것. **핵심: 판단=결정론 코드/표현=에이전트, 단일 SessionStore, in-process 오케, 2-phase 통화(수집→레버리지), 오프라인 캠페인은 제출물 아님(내부 de-risk), 최소통과 게이트(D1)가 폴리시보다 우선.**
+- **📋 전체 빌드 플랜 → [PLAN.md](docs/PLAN.md)** — 6단계 시스템 마스터 플랜(70 태스크·마일스톤 M0–M5·크리티컬 패스·데모 경로·리스크·열린 결정). 후속 구현은 이 순서를 따를 것. **핵심: 판단=결정론 코드/표현=에이전트, 단일 SessionStore, in-process 오케, 2-phase 통화(수집→레버리지), 오프라인 캠페인은 제출물 아님(내부 de-risk), 최소통과 게이트(D1)가 폴리시보다 우선.**
 - 모든 문서는 한국어. 도메인 식별자(`job_spec`, `otd_total`, persona 이름 등)는 영문 그대로 유지.
 
 ## 명령어 / 개발 환경
@@ -44,25 +44,25 @@ AI 음성 에이전트가 여러 딜러에게 전화해 같은 차 스펙의 **o
 ## 문서 읽는 순서
 | 순서 | 파일 | 내용 |
 |---|---|---|
-| 1 | [01-spec.md](01-spec.md) | 대회 요구사항·Success Criteria·강/약 제출 |
-| 2 | [02-concept.md](02-concept.md) | "시장가=ground truth" 논지·딜러 타겟 결정 |
-| 3 | [04-data-model.md](04-data-model.md) | 전 스키마 (`job_spec`/`quote`/`pricing_anchor`/`seller_config`/`negotiation_move`/`report`) |
-| 4 | [05-pricing-redflags.md](05-pricing-redflags.md) | Pricing Anchor 엔진·red-flag 규칙 (결정론) |
-| 5 | [06-negotiation-agents.md](06-negotiation-agents.md) | 협상 전략 엔진(룰) + 판매자/buyer 에이전트 프롬프트 + MCP 툴 |
-| 6 | [03-architecture.md](03-architecture.md) | 시스템 아키텍처·컴포넌트·스택 |
-| 7 | [07-demo-eval-build.md](07-demo-eval-build.md) | 데모 대본·골든콜 eval·빌드 플랜 |
+| 1 | [01-spec.md](docs/01-spec.md) | 대회 요구사항·Success Criteria·강/약 제출 |
+| 2 | [02-concept.md](docs/02-concept.md) | "시장가=ground truth" 논지·딜러 타겟 결정 |
+| 3 | [04-data-model.md](docs/04-data-model.md) | 전 스키마 (`job_spec`/`quote`/`pricing_anchor`/`seller_config`/`negotiation_move`/`report`) |
+| 4 | [05-pricing-redflags.md](docs/05-pricing-redflags.md) | Pricing Anchor 엔진·red-flag 규칙 (결정론) |
+| 5 | [06-negotiation-agents.md](docs/06-negotiation-agents.md) | 협상 전략 엔진(룰) + 판매자/buyer 에이전트 프롬프트 + MCP 툴 |
+| 6 | [03-architecture.md](docs/03-architecture.md) | 시스템 아키텍처·컴포넌트·스택 |
+| 7 | [07-demo-eval-build.md](docs/07-demo-eval-build.md) | 데모 대본·골든콜 eval·빌드 플랜 |
 
 ## 빌드 순서 (의존성順 — 이 순서로 구현할 것)
-1. ✅ **스키마/타입 정의** ([04](04-data-model.md)) — [src/core/types.ts](src/core/types.ts).
-2. ✅ **Pricing Anchor + red-flag** ([05](05-pricing-redflags.md)) — [src/core/](src/core/) (anchor·redflags·otd·quote), 벤치마크 5차종 고정 JSON, 유닛테스트 35개.
-3. ✅ **협상 전략 엔진** ([06](06-negotiation-agents.md)) — [src/core/negotiation.ts](src/core/negotiation.ts) `nextMove`(anchor/leverage/attack_fee/cash_close/accept/walk/counter) + concede 순서, 유닛테스트 13개. **← seller/buyer 에이전트가 이 move를 대화로 표현**
+1. ✅ **스키마/타입 정의** ([04](docs/04-data-model.md)) — [src/core/types.ts](src/core/types.ts).
+2. ✅ **Pricing Anchor + red-flag** ([05](docs/05-pricing-redflags.md)) — [src/core/](src/core/) (anchor·redflags·otd·quote), 벤치마크 5차종 고정 JSON, 유닛테스트 35개.
+3. ✅ **협상 전략 엔진** ([06](docs/06-negotiation-agents.md)) — [src/core/negotiation.ts](src/core/negotiation.ts) `nextMove`(anchor/leverage/attack_fee/cash_close/accept/walk/counter) + concede 순서, 유닛테스트 13개. **← seller/buyer 에이전트가 이 move를 대화로 표현**
 4. **Seller 카운터 에이전트 4종** — 프롬프트 + `seller_config` 로직 (예약가 밑으론 절대 안 파는 가드).
 5. **Buyer 에이전트 + MCP 툴** — `log_quote`, `lookup_market_price`, `get_competing_best`, `flag_redflag`.
 6. **오케스트레이터** — 병렬 세션 생성/실행, buyer↔seller 턴 릴레이, 녹취/전사 수집.
 7. **대시보드** — `job_spec` / anchor / 라이브 전사 / OTD 비교표 / 추천.
-8. **end-to-end 리허설** ([07](07-demo-eval-build.md) 데모 대본) + 골든콜 eval.
+8. **end-to-end 리허설** ([07](docs/07-demo-eval-build.md) 데모 대본) + 골든콜 eval.
 
-## 기술 스택 (결정: **TypeScript**, [03](03-architecture.md))
+## 기술 스택 (결정: **TypeScript**, [03](docs/03-architecture.md))
 - **음성/에이전트**: ElevenLabs Agents Platform (필수). 에이전트 툴은 **MCP**로 노출.
 - **언어/런타임**: TypeScript(Node). 오케스트레이션 병렬 세션은 async.
 - **Pricing/Rules**: TypeScript 순수 함수 모듈([src/core/](src/core/), Vitest) — **LLM 금지**. ✅ 착수 완료.
@@ -78,7 +78,7 @@ AI 음성 에이전트가 여러 딜러에게 전화해 같은 차 스펙의 **o
 - **Config 기반 vertical**: job-spec 분류·가격 벤치마크·red-flag 규칙·협상 레버를 config로 분리 (중고차 → 다른 vertical 교체 가능하게).
 - Seller 에이전트: 가격 결정은 `seller_config` 로직이, 말투/저항은 프롬프트가. **예약가(`reservation_pct`) 밑으론 절대 안 팔게 가드.**
 
-## 결정론 계산 규칙 (코드로 — [04](04-data-model.md)/[05](05-pricing-redflags.md))
+## 결정론 계산 규칙 (코드로 — [04](docs/04-data-model.md)/[05](docs/05-pricing-redflags.md))
 ```
 otd_total   = vehicle_price + doc_fee + sum(add_ons) + warranty + taxes_est + other_fees
 vs_market   = (otd_total - anchor.fair) / anchor.fair

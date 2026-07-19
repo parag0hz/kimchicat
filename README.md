@@ -72,7 +72,7 @@ npm run build      # production build
 npm run dealers    # dealer call-list demo (Google Places, needs GOOGLE_MAPS_API_KEY)
 ```
 
-Environment variables (server-side only — see [`DEPLOY.md`](DEPLOY.md)):
+Environment variables (server-side only — see [`DEPLOY.md`](docs/DEPLOY.md)):
 
 | Var | Required | Purpose |
 |---|---|---|
@@ -82,7 +82,7 @@ Environment variables (server-side only — see [`DEPLOY.md`](DEPLOY.md)):
 
 ## Deploy
 
-Single always-on container (the session store is in-memory and calls run ~90s, so **not** serverless). Railway / Render config and the full checklist are in [`DEPLOY.md`](DEPLOY.md).
+Single always-on container (the session store is in-memory and calls run ~90s, so **not** serverless). Railway / Render config and the full checklist are in [`DEPLOY.md`](docs/DEPLOY.md).
 
 ## Repository layout
 
@@ -111,12 +111,12 @@ The design/spec set the build followed (read in order):
 
 | File | Contents |
 |---|---|
-| [`01-spec.md`](01-spec.md) | Challenge requirements · 3 modules · success criteria |
-| [`02-concept.md`](02-concept.md) | "Market price = ground truth" thesis · dealer targeting |
-| [`03-architecture.md`](03-architecture.md) | System architecture · components · stack |
-| [`04-data-model.md`](04-data-model.md) | `job_spec` / `quote` / `pricing_anchor` / `seller_config` schemas |
-| [`05-pricing-redflags.md`](05-pricing-redflags.md) | Pricing Anchor engine · red-flag rules |
-| [`06-negotiation-agents.md`](06-negotiation-agents.md) | Rule-based strategy engine + agent persona prompts |
-| [`07-demo-eval-build.md`](07-demo-eval-build.md) | Demo script · golden-call eval · build plan |
+| [`01-spec.md`](docs/01-spec.md) | Challenge requirements · 3 modules · success criteria |
+| [`02-concept.md`](docs/02-concept.md) | "Market price = ground truth" thesis · dealer targeting |
+| [`03-architecture.md`](docs/03-architecture.md) | System architecture · components · stack |
+| [`04-data-model.md`](docs/04-data-model.md) | `job_spec` / `quote` / `pricing_anchor` / `seller_config` schemas |
+| [`05-pricing-redflags.md`](docs/05-pricing-redflags.md) | Pricing Anchor engine · red-flag rules |
+| [`06-negotiation-agents.md`](docs/06-negotiation-agents.md) | Rule-based strategy engine + agent persona prompts |
+| [`07-demo-eval-build.md`](docs/07-demo-eval-build.md) | Demo script · golden-call eval · build plan |
 
 > This challenge is won on **call design** — a real price that moves, honestly, on market truth — not on model size.
