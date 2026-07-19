@@ -14,28 +14,37 @@ const PERSONAS = [
   { key: "upseller", label: "Upseller" },
 ];
 
+// 음소거/합성실패 시 텍스트를 읽을 만큼 머무는 시간(ms)
+const pace = (text: string) => Math.min(6000, Math.max(1400, text.length * 55));
+
 export function LiveCallPanel({ sessionId }: { sessionId: string }) {
   const router = useRouter();
   const [persona, setPersona] = useState("firm");
-  const [loading, setLoading] = useState(false); // 스트리밍 통화 진행 중
+  const [loading, setLoading] = useState(false); // SSE 통화 스트림 수신 중
+  const [presenting, setPresenting] = useState(false); // 프레젠터가 공개+재생 중
   const [turns, setTurns] = useState<Turn[] | null>(null);
   const [meta, setMeta] = useState<{ sellerLabel: string; outcome: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [playIdx, setPlayIdx] = useState<number | null>(null); // 지금 말하는 말풍선
+  const [playIdx, setPlayIdx] = useState<number | null>(null); // 지금 말하는(공개되는) 말풍선
   const [muted, setMuted] = useState(false);
   const [replaying, setReplaying] = useState(false);
 
-  const stopRef = useRef(false); // 모든 오디오 중단 신호
+  const stopRef = useRef(false); // 모든 오디오/프레젠터 중단
   const mutedRef = useRef(false);
-  const busyRef = useRef(false); // replay 재진입 가드
+  const busyRef = useRef(false); // run/replay 재진입 가드
   const audioRef = useRef<HTMLAudioElement | null>(null);
-  const voiceChainRef = useRef<Promise<void>>(Promise.resolve()); // 라이브 음성 직렬 큐
   const acRef = useRef<AbortController | null>(null);
+  // 프레젠터: SSE로 도착한 턴을 버퍼에 쌓고, 음성 페이스로 하나씩 공개+재생
+  const pendingRef = useRef<Turn[]>([]);
+  const revealedRef = useRef(0);
+  const streamDoneRef = useRef(false);
+  const presenterRef = useRef<Promise<void>>(Promise.resolve());
 
-  // 언마운트 시: 오디오/스트림 정리 (페이지 이동해도 소리 안 남고 누수 방지)
+  // 언마운트 정리: 오디오 정지 + 스트림 취소 (페이지 이동해도 소리/누수 없음)
   useEffect(() => {
     return () => {
       stopRef.current = true;
+      streamDoneRef.current = true;
       if (audioRef.current) {
         audioRef.current.pause();
         audioRef.current = null;
@@ -44,7 +53,20 @@ export function LiveCallPanel({ sessionId }: { sessionId: string }) {
     };
   }, []);
 
-  // 한 대사를 역할별 보이스 mp3 blob URL로 합성
+  function sleep(ms: number): Promise<void> {
+    return new Promise((res) => {
+      let elapsed = 0;
+      const step = 80;
+      const id = setInterval(() => {
+        elapsed += step;
+        if (stopRef.current || elapsed >= ms) {
+          clearInterval(id);
+          res();
+        }
+      }, step);
+    });
+  }
+
   async function ttsUrl(role: "buyer" | "seller", text: string): Promise<string | null> {
     try {
       const r = await fetch("/api/tts", {
@@ -59,8 +81,8 @@ export function LiveCallPanel({ sessionId }: { sessionId: string }) {
     }
   }
 
-  // 한 클립 재생 + 말풍선 하이라이트. ended/error/play거부/의도적 pause 모두에서 resolve
-  // (pause()는 이벤트만으로는 resolve를 안 걸어주므로 onpause를 명시 — 안 그러면 체인이 멈춤)
+  // 한 클립 재생 + 말풍선 하이라이트. ended/error/play거부/의도적 pause 모두 resolve
+  // (pause()는 이벤트만으론 resolve를 안 걸어주므로 onpause 명시 — 안 그러면 체인이 멈춤)
   function playClip(index: number, url: string): Promise<void> {
     return new Promise((resolve) => {
       if (stopRef.current) return resolve();
@@ -76,49 +98,75 @@ export function LiveCallPanel({ sessionId }: { sessionId: string }) {
       a.onended = done;
       a.onerror = done;
       a.onpause = () => {
-        if (stopRef.current) done(); // 의도적 정지일 때만 (자연 종료는 'ended'가 처리)
+        if (stopRef.current) done(); // 의도적 정지일 때만 (자연 종료는 'ended' 처리)
       };
       a.play().catch(done);
     });
   }
 
-  // 진행 중인 라이브/재생 오디오를 멈추고 큐가 정리될 때까지 대기 (playClip pause-resolve에 의존)
-  async function teardownAudio() {
+  // 프레젠터 루프: 버퍼의 턴을 음성 페이스로 하나씩 공개(setTurns) + 재생 → 텍스트·음성 싱크
+  async function presentLoop() {
+    setPresenting(true);
+    try {
+      for (;;) {
+        if (stopRef.current) break;
+        if (pendingRef.current.length === 0) {
+          if (streamDoneRef.current) break;
+          setPlayIdx(null);
+          await sleep(80); // 다음 턴 도착 대기 (폴링 — 로스트 웨이크 없음)
+          continue;
+        }
+        const turn = pendingRef.current.shift()!;
+        const idx = revealedRef.current++;
+        // 음성을 먼저 합성한 뒤, 재생이 시작되는 순간에 텍스트를 공개 → 텍스트·음성 싱크
+        let url: string | null = null;
+        if (!mutedRef.current) url = await ttsUrl(turn.role, turn.text);
+        if (stopRef.current) {
+          if (url) URL.revokeObjectURL(url);
+          break;
+        }
+        setTurns((prev) => [...(prev ?? []), turn]);
+        if (url) {
+          await playClip(idx, url); // playClip이 setPlayIdx(idx)
+          URL.revokeObjectURL(url);
+        } else {
+          setPlayIdx(idx);
+          await sleep(pace(turn.text)); // 음소거/합성실패 → 읽을 시간만큼
+        }
+      }
+    } finally {
+      if (!stopRef.current) setPlayIdx(null);
+      setPresenting(false);
+    }
+  }
+
+  // 진행 중인 프레젠터/오디오를 멈추고 정리될 때까지 대기
+  async function teardown() {
     stopRef.current = true;
+    streamDoneRef.current = true;
     if (audioRef.current) {
       audioRef.current.pause();
       audioRef.current = null;
     }
-    await voiceChainRef.current.catch(() => {});
-  }
-
-  // 라이브: 도착한 턴의 음성을 직렬 큐에 넣어 순서대로 재생
-  function speak(index: number, role: "buyer" | "seller", text: string) {
-    voiceChainRef.current = voiceChainRef.current.then(async () => {
-      if (stopRef.current || mutedRef.current) return;
-      const url = await ttsUrl(role, text);
-      if (!url) return;
-      if (stopRef.current || mutedRef.current) {
-        URL.revokeObjectURL(url);
-        return;
-      }
-      await playClip(index, url);
-      URL.revokeObjectURL(url);
-    });
+    await presenterRef.current.catch(() => {});
   }
 
   async function run() {
-    if (loading || busyRef.current) return;
-    // 이전 통화의 음성 체인이 남아있으면 먼저 끊고 초기화 (오디오 중첩 방지)
-    await teardownAudio();
-    stopRef.current = false;
-    voiceChainRef.current = Promise.resolve();
+    if (loading || presenting || busyRef.current) return;
+    await teardown(); // 이전 통화 프레젠터/오디오 정리 (중첩 방지)
 
+    stopRef.current = false;
+    pendingRef.current = [];
+    revealedRef.current = 0;
+    streamDoneRef.current = false;
     setLoading(true);
     setError(null);
     setTurns([]);
     setMeta(null);
     setPlayIdx(null);
+
+    // 프레젠터 시작 (턴 버퍼를 음성 페이스로 공개+재생) — SSE 루프와 동시 실행
+    presenterRef.current = presentLoop();
 
     const ac = new AbortController();
     acRef.current = ac;
@@ -136,7 +184,7 @@ export function LiveCallPanel({ sessionId }: { sessionId: string }) {
           const d = await r.json();
           msg = d.error ?? msg;
         } catch {
-          /* stream had no json */
+          /* no json */
         }
         setError(msg);
         return;
@@ -145,7 +193,6 @@ export function LiveCallPanel({ sessionId }: { sessionId: string }) {
       const reader = r.body.getReader();
       const dec = new TextDecoder();
       let buf = "";
-      let count = 0;
       for (;;) {
         const { done, value } = await reader.read();
         if (done) break;
@@ -170,17 +217,10 @@ export function LiveCallPanel({ sessionId }: { sessionId: string }) {
             continue;
           }
           if (o.type === "turn" && o.role && typeof o.text === "string") {
-            const idx = count++;
-            const role = o.role;
-            const text = o.text;
-            setTurns((prev) => [...(prev ?? []), { role, text }]);
-            speak(idx, role, text);
+            pendingRef.current.push({ role: o.role, text: o.text }); // 프레젠터가 페이스대로 공개
           } else if (o.type === "done") {
             setMeta({ sellerLabel: o.sellerLabel ?? "Dealer", outcome: o.outcome ?? "callback" });
             router.refresh(); // 로깅된 실제 견적 반영
-            voiceChainRef.current = voiceChainRef.current.then(() => {
-              if (!stopRef.current) setPlayIdx(null); // 남은 음성 다 끝나면 하이라이트 해제
-            });
           } else if (o.type === "error") {
             setError(o.error ?? "Call failed");
           }
@@ -193,6 +233,7 @@ export function LiveCallPanel({ sessionId }: { sessionId: string }) {
         setError(e instanceof Error ? e.message : String(e));
       }
     } finally {
+      streamDoneRef.current = true; // 프레젠터: 더 이상 들어올 턴 없음 → 버퍼 비면 종료
       clearTimeout(timer);
       acRef.current = null;
       setLoading(false);
@@ -201,11 +242,11 @@ export function LiveCallPanel({ sessionId }: { sessionId: string }) {
 
   // 통화 후 다시 듣기: 모든 대사를 병렬 합성 후 순서대로 재생 (새 통화비용 없음)
   async function replay() {
-    if (!turns || turns.length === 0 || busyRef.current || loading) return;
+    if (!turns || turns.length === 0 || busyRef.current || loading || presenting) return;
     busyRef.current = true;
     let urls: (string | null)[] = [];
     try {
-      await teardownAudio(); // 진행 중인 라이브 음성 정리
+      await teardown();
       stopRef.current = false;
       setReplaying(true);
       urls = await Promise.all(turns.map((t) => ttsUrl(t.role, t.text)));
@@ -225,6 +266,7 @@ export function LiveCallPanel({ sessionId }: { sessionId: string }) {
 
   function stopAudio() {
     stopRef.current = true;
+    streamDoneRef.current = true;
     if (audioRef.current) {
       audioRef.current.pause();
       audioRef.current = null;
@@ -236,24 +278,25 @@ export function LiveCallPanel({ sessionId }: { sessionId: string }) {
   function toggleMute() {
     const m = !muted;
     setMuted(m);
-    mutedRef.current = m; // 다음 대사부터 무음 (현재 재생 중인 클립은 마저 끝냄)
+    mutedRef.current = m; // 다음 대사부터 반영 (현재 재생 중인 클립은 마저 끝냄)
   }
 
   const showTranscript = turns && turns.length > 0;
-  const canReplay = !loading && !replaying && showTranscript;
+  const busy = loading || presenting || replaying;
+  const canReplay = !busy && showTranscript;
 
   return (
     <div className="card pad-lg" style={{ marginTop: 22 }}>
       <div className="card-title">Live call · ElevenLabs agent-to-agent</div>
       <p className="muted small" style={{ marginTop: -4, marginBottom: 14 }}>
-        Watch a real buyer↔dealer negotiation unfold live — each line appears and is spoken in
-        a distinct voice (buyer vs dealer) as the two agents talk. Takes ~40-60s.
+        Watch a real buyer↔dealer negotiation unfold — each line appears in sync with its
+        voice (buyer vs dealer) as the two agents talk. Takes ~40-60s.
       </p>
       <div className="row wrap" style={{ alignItems: "center" }}>
         <select
           value={persona}
           onChange={(e) => setPersona(e.target.value)}
-          disabled={loading || replaying}
+          disabled={busy}
         >
           {PERSONAS.map((p) => (
             <option key={p.key} value={p.key}>
@@ -261,13 +304,13 @@ export function LiveCallPanel({ sessionId }: { sessionId: string }) {
             </option>
           ))}
         </select>
-        <button className="btn primary" onClick={run} disabled={loading || replaying}>
-          {loading ? "Negotiating live…" : "Run live call →"}
+        <button className="btn primary" onClick={run} disabled={busy}>
+          {loading || presenting ? "Negotiating live…" : "Run live call →"}
         </button>
         <button
           className="btn ghost sm"
           onClick={toggleMute}
-          disabled={!loading && !replaying}
+          disabled={!loading && !presenting && !replaying}
           title={muted ? "Unmute voices" : "Mute voices"}
         >
           {muted ? "🔇 Muted" : "🔊 Voice on"}
@@ -280,11 +323,11 @@ export function LiveCallPanel({ sessionId }: { sessionId: string }) {
         </p>
       )}
 
-      {(meta || loading) && (
+      {(meta || loading || presenting) && (
         <div className="row wrap" style={{ marginTop: 14, gap: 8, alignItems: "center" }}>
           {meta && <span className="badge neutral">{meta.sellerLabel}</span>}
           {meta && <span className="badge good">✓ live · {meta.outcome}</span>}
-          {loading && <span className="badge warn">● streaming…</span>}
+          {(loading || presenting) && <span className="badge warn">● live…</span>}
           <span className="spacer" />
           {replaying ? (
             <button className="btn ghost sm" onClick={stopAudio}>
