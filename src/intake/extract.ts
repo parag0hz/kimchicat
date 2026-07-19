@@ -100,12 +100,14 @@ export function parseFields(raw: string): ExtractedFields {
 }
 
 /** 가격 산정·통화에 반드시 필요한 필드 */
+// mileage_max는 필수에서 제외 — 없으면 60,000으로 기본 처리(anchor의 마일리지 보정이
+// 기본값을 견딤). 사용자가 마일리지를 깜빡해도 세션 생성이 막히지 않게 한다.
+// trim은 벤치마크가 정확 매칭을 요구하므로 필수로 유지.
 export const REQUIRED_FIELDS: (keyof ExtractedFields)[] = [
   "make",
   "model",
   "year",
   "trim",
-  "mileage_max",
   "max_otd",
 ];
 

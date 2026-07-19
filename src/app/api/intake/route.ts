@@ -59,6 +59,16 @@ export async function POST(req: Request) {
     const sessionId =
       anchor && missing.length === 0 ? createSession(spec, anchor).id : null;
 
+    // 데모 지원 차종(벤치마크에서 파생) — 미지원 차를 말했을 때 클라이언트가 안내에 사용
+    const supported = BENCHMARKS.map((b) => `${b.year} ${b.make} ${b.model} ${b.trim}`);
+    const v = spec.vehicle;
+    // 관측성: 전사 길이 / 추출 결과 / 실패 원인을 서버 로그로 남긴다
+    console.info(
+      `[intake] len=${text.length} → ${v.year} ${v.make} ${v.model} '${v.trim}' ` +
+        `mi=${v.mileage_max} otd=${spec.budget.max_otd} | missing=[${missing.join(",")}] ` +
+        `priceable=${!!anchor} session=${sessionId ?? "-"}`
+    );
+
     return NextResponse.json({
       fields,
       spec,
@@ -66,6 +76,7 @@ export async function POST(req: Request) {
       anchor,
       priceable: !!anchor,
       sessionId,
+      supported,
       model: res.model,
     });
   } catch (e: unknown) {

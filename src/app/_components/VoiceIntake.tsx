@@ -11,6 +11,16 @@ interface Line {
   text: string;
 }
 
+const FIELD_LABEL: Record<string, string> = {
+  make: "make",
+  model: "model",
+  year: "year",
+  trim: "trim (e.g. EX)",
+  mileage_max: "mileage limit",
+  max_otd: "budget (max out-the-door)",
+};
+const label = (k: string) => FIELD_LABEL[k] ?? k;
+
 function VoiceIntakeInner() {
   const router = useRouter();
   const [lines, setLines] = useState<Line[]>([]);
@@ -32,8 +42,9 @@ function VoiceIntakeInner() {
   });
 
   async function start() {
+    // 전사(lines)는 지우지 않는다 — 빠진 정보를 덧붙이려 다시 말할 때 맥락 유지.
+    // 완전히 새로 시작하려면 Clear를 쓴다.
     setError(null);
-    setLines([]);
     savingRef.current = false;
     setPhase("connecting");
     try {
@@ -85,15 +96,21 @@ function VoiceIntakeInner() {
       }
       savingRef.current = false;
       setPhase("idle");
-      const miss =
-        Array.isArray(d.missing) && d.missing.length
-          ? ` Still missing: ${d.missing.join(", ")}.`
-          : "";
-      setError(
-        (d.error ?? "Couldn't build a spec from that.") +
-          miss +
-          " Tap Start talking to add detail."
-      );
+      const missing: string[] = Array.isArray(d.missing) ? d.missing : [];
+      if (missing.length > 0) {
+        // 필수 필드 누락 — 전사는 유지, 다시 말해서 보완
+        setError(
+          `Still need: ${missing.map(label).join(", ")}. Tap Start talking to add it — I'll keep what we have.`
+        );
+      } else if (d.priceable === false) {
+        // 지원하지 않는 차종 (벤치마크 정확매칭 실패)
+        const list = Array.isArray(d.supported) ? d.supported.slice(0, 5).join(" · ") : "";
+        setError(
+          `This demo only has live market pricing for: ${list}. Tap Clear, then Start talking and pick one of those.`
+        );
+      } else {
+        setError(d.error ?? "Couldn't build a spec from that conversation. Try again.");
+      }
     } catch (e) {
       savingRef.current = false;
       setPhase("idle");
@@ -104,6 +121,12 @@ function VoiceIntakeInner() {
   function cancel() {
     conversation.endSession();
     savingRef.current = false;
+    setPhase("idle");
+  }
+
+  function clearAll() {
+    setLines([]);
+    setError(null);
     setPhase("idle");
   }
 
@@ -133,13 +156,24 @@ function VoiceIntakeInner() {
         </div>
         <span className="spacer" />
         {!live ? (
-          <button
-            className="btn primary"
-            onClick={start}
-            disabled={phase === "connecting" || phase === "done"}
-          >
-            {phase === "connecting" ? "Connecting…" : "🎙️ Start talking"}
-          </button>
+          <div className="row" style={{ gap: 8 }}>
+            {lines.length > 0 && phase !== "connecting" && phase !== "done" && (
+              <button className="btn ghost" onClick={clearAll}>
+                Clear
+              </button>
+            )}
+            <button
+              className="btn primary"
+              onClick={start}
+              disabled={phase === "connecting" || phase === "done"}
+            >
+              {phase === "connecting"
+                ? "Connecting…"
+                : lines.length > 0
+                  ? "🎙️ Continue talking"
+                  : "🎙️ Start talking"}
+            </button>
+          </div>
         ) : (
           <div className="row" style={{ gap: 8 }}>
             <button className="btn ghost" onClick={cancel} disabled={phase === "saving"}>
